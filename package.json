@@ -7,7 +7,9 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "vitest run --coverage"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.3.10",

@@ -13,25 +13,27 @@ function imageSize(src) {
   if (sizeCache.has(src)) return sizeCache.get(src);
   let size = null;
   try {
-    const buf = fs.readFileSync(`./public${decodeURI(src)}`);
-    if (buf.subarray(0, 4).toString('latin1') === 'RIFF' && buf.subarray(8, 12).toString('latin1') === 'WEBP') {
-      const chunk = buf.subarray(12, 16).toString('latin1');
-      if (chunk === 'VP8X') {
-        size = { w: buf.readUIntLE(24, 3) + 1, h: buf.readUIntLE(27, 3) + 1 };
-      } else if (chunk === 'VP8 ') {
-        size = { w: buf.readUInt16LE(26) & 0x3fff, h: buf.readUInt16LE(28) & 0x3fff };
-      } else if (chunk === 'VP8L') {
-        const bits = buf.readUInt32LE(21);
-        size = { w: (bits & 0x3fff) + 1, h: ((bits >> 14) & 0x3fff) + 1 };
-      }
-    } else if (buf.readUInt32BE(0) === 0x89504e47) {
-      size = { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
-    }
+    size = dimensions(fs.readFileSync(`./public${decodeURI(src)}`));
   } catch {
     // 檔案不存在或格式非預期：略過，交由瀏覽器處理
   }
   sizeCache.set(src, size);
   return size;
+}
+
+/** @param {Buffer} buf */
+export function dimensions(buf) {
+  if (buf.subarray(0, 4).toString('latin1') === 'RIFF' && buf.subarray(8, 12).toString('latin1') === 'WEBP') {
+    const chunk = buf.subarray(12, 16).toString('latin1');
+    if (chunk === 'VP8X') return { w: buf.readUIntLE(24, 3) + 1, h: buf.readUIntLE(27, 3) + 1 };
+    if (chunk === 'VP8 ') return { w: buf.readUInt16LE(26) & 0x3fff, h: buf.readUInt16LE(28) & 0x3fff };
+    if (chunk === 'VP8L') {
+      const bits = buf.readUInt32LE(21);
+      return { w: (bits & 0x3fff) + 1, h: ((bits >> 14) & 0x3fff) + 1 };
+    }
+    return null;
+  }
+  return buf.readUInt32BE(0) === 0x89504e47 ? { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) } : null;
 }
 
 export function rehypePost() {
