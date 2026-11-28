@@ -51,11 +51,10 @@ function hasId(file, id) {
 for (const [file, html] of pages) {
   const base = new URL(`/${file.replace(/index\.html$/, '')}`, 'https://site.invalid');
   for (const [, attr, value] of html.matchAll(/\s(href|src)="([^"]*)"/g)) {
-    if (!value.startsWith('/') && !value.startsWith('#')) continue;
-    if (value.startsWith('//')) continue;
     let url, target, id;
     try {
       url = new URL(value.replaceAll('&amp;', '&'), base);
+      if (url.origin !== base.origin) continue;
       target = pageFor(url.pathname);
       id = decodeURIComponent(url.hash.slice(1));
     } catch {
