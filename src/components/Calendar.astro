@@ -338,6 +338,7 @@ const updatedLines = calendars
   };
 
   let dismissed: HTMLElement | null = null;
+  const keyboardHeld = () => !!active?.matches(':focus-visible') || pop.contains(document.activeElement);
   for (const cell of cells) {
     // pointermove, not pointerenter: days scrolling under a still cursor fire enter but no move
     cell.addEventListener('pointermove', (e) => {
@@ -347,7 +348,7 @@ const updatedLines = calendars
     });
     cell.addEventListener('pointerleave', (e) => {
       if (cell === dismissed) dismissed = null;
-      if (e.pointerType !== 'touch' && !pinned) closeSoon();
+      if (e.pointerType !== 'touch' && !pinned && !keyboardHeld()) closeSoon();
     });
     cell.addEventListener('focus', () => {
       if (previewOnFocus && !pinned && cell.matches(':focus-visible')) open(cell, false);
@@ -383,7 +384,7 @@ const updatedLines = calendars
     if (active) open(active, pinned);
   });
   pop.addEventListener('pointerleave', () => {
-    if (!pinned) closeSoon();
+    if (!pinned && !keyboardHeld()) closeSoon();
   });
   pop.addEventListener('focusout', (e) => {
     const to = e.relatedTarget as Node | null;
@@ -394,8 +395,7 @@ const updatedLines = calendars
     close,
     reflow(source) {
       if (!active || phase !== 'open' || (source instanceof Node && pop.contains(source))) return;
-      const keyboard = active.matches(':focus-visible') || pop.contains(document.activeElement);
-      if (keyboard) return place(active);
+      if (keyboardHeld()) return place(active);
       if (!pinned) return close();
       const r = active.getBoundingClientRect();
       const s = scroller.getBoundingClientRect();
@@ -440,6 +440,7 @@ const updatedLines = calendars
   });
   // capture catches the calendar's own scroller as well as the page
   window.addEventListener('scroll', (e) => calPop?.reflow(e.target), { passive: true, capture: true });
+  window.addEventListener('resize', () => calPop?.reflow(null), { passive: true });
   document.addEventListener('astro:before-swap', () => (calPop = null));
   document.addEventListener('astro:page-load', initCalendar);
 </script>
