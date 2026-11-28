@@ -54,6 +54,16 @@ test.describe('department picker', () => {
     await page.keyboard.press('Tab');
     await expect(page.locator('#dept-hint-close')).not.toBeFocused();
   });
+
+  test('an open hint does not fade in again on the next page', async ({ page }) => {
+    const hint = page.locator('#dept-hint');
+    await page.goto('/article/start/');
+    await expect(hint).toHaveClass(/dept-hint--show/);
+    await hint.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    await page.locator('main a[href="/article/course-select/"]').first().click();
+    await expect(page).toHaveURL(/\/article\/course-select\/$/);
+    expect(await hint.evaluate((el) => el.getAnimations().length)).toBe(0);
+  });
 });
 
 test('the header persists across a client-side navigation', async ({ page }) => {
