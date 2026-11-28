@@ -76,7 +76,8 @@ a {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    /* with any non-zero value every property transitions, and mermaid measures its labels mid-transition */
+    transition-duration: 0s !important;
     animation-delay: 0s !important; /* 只歸零 duration 的話，內容仍會依 delay 逐個彈出 */
     transition-delay: 0s !important;
   }
