@@ -343,8 +343,11 @@ const updatedLines = calendars
   };
 
   for (const cell of cells) {
-    cell.addEventListener('pointerenter', (e) => {
-      if (e.pointerType !== 'touch' && !pinned) open(cell, false);
+    // pointermove, not pointerenter: days scrolling under a still cursor fire enter but no move
+    cell.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch' || pinned) return;
+      if (active === cell && shown) clearTimeout(hideTimer); // back on the day within the grace period
+      else open(cell, false);
     });
     cell.addEventListener('pointerleave', (e) => {
       if (e.pointerType !== 'touch' && !pinned) closeSoon();
@@ -388,14 +391,18 @@ const updatedLines = calendars
 
   calPop = {
     close,
-    // the popup is fixed: follow the day; a hover preview drops once its day scrolls out,
-    // while a pinned or focused one rides out the smooth scroll that focus() starts
+    // the popup is fixed, so any scroll either moves it with the day or drops it
     reflow() {
       if (!active || !shown) return;
+      const keyboard = active.matches(':focus-visible') || pop.contains(document.activeElement);
+      if (keyboard) return place(active); // ride out the smooth scroll that focus() starts
+      if (!pinned) return close(); // a hover preview goes the moment anything scrolls
       const r = active.getBoundingClientRect();
       const s = scroller.getBoundingClientRect();
-      const out = r.bottom < s.top || r.top > s.bottom;
-      if (out && !pinned && active !== document.activeElement) close();
+      const title = scroller.querySelector<HTMLElement>('.cal__month-title')?.offsetHeight ?? 0;
+      const mid = r.top + r.height / 2;
+      // a pinned day counts as gone once the sticky month title covers it or it passes the edge
+      if (mid < s.top + title || mid > s.bottom) close();
       else place(active);
     },
     owns: (target) => pop.contains(target) || !!target.closest('.cal__cell--event'),
