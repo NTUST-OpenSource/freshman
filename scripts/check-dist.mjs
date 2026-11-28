@@ -53,13 +53,19 @@ for (const [file, html] of pages) {
   for (const [, attr, value] of html.matchAll(/\s(href|src)="([^"]*)"/g)) {
     if (!value.startsWith('/') && !value.startsWith('#')) continue;
     if (value.startsWith('//')) continue;
-    const url = new URL(value.replaceAll('&amp;', '&'), base);
-    const target = pageFor(url.pathname);
+    let url, target, id;
+    try {
+      url = new URL(value.replaceAll('&amp;', '&'), base);
+      target = pageFor(url.pathname);
+      id = decodeURIComponent(url.hash.slice(1));
+    } catch {
+      problems.push(`${file}: ${attr}="${value}" is not a valid URL`);
+      continue;
+    }
     if (!target) {
       if (!redirected.has(url.pathname)) problems.push(`${file}: ${attr}="${value}" points at nothing in dist`);
       continue;
     }
-    const id = decodeURIComponent(url.hash.slice(1));
     if (id && target.endsWith('.html') && !hasId(target, id)) {
       problems.push(`${file}: ${attr}="${value}" targets #${id}, which ${target} does not have`);
     }
