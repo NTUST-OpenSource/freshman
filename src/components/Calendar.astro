@@ -177,12 +177,12 @@ const updatedLines = calendars
   const infoBtn = document.getElementById('cal-info-btn')!;
   const infoCard = document.getElementById('cal-info-card')!;
 
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const now = new Date();
-  const todayKey = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  // a Taiwan school calendar: today is the Taipei date wherever the visitor is
+  const todayKey = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' }); // sv-SE prints YYYY-MM-DD
+  const [todayY, todayM] = todayKey.split('-').map(Number);
 
   // 顯示窗口：學年 8/1 起算，當學年 ±1
-  const ayStart = now.getMonth() + 1 >= 8 ? now.getFullYear() : now.getFullYear() - 1;
+  const ayStart = todayM >= 8 ? todayY : todayY - 1;
   const windowFirst = `${ayStart - 1}-08`;
   const windowLast = `${ayStart + 2}-07`;
 
