@@ -15,6 +15,13 @@ describe('callouts', () => {
     );
   });
 
+  test.each(['constructor', 'toString', 'hasOwnProperty'])(
+    ':::%s is not a callout just because Object.prototype has it',
+    async (name) => {
+      await expect(renderInProduction(`:::${name}\nx\n:::`)).rejects.toThrow();
+    },
+  );
+
   test('critical is an alias of fatal', async () => {
     expect(await render(':::critical\nx\n:::')).toContain('callout--fatal');
   });
@@ -143,6 +150,10 @@ describe('card', () => {
     );
   });
 
+  test.each(['//evil.example/x', '/\\evil.example/x'])('a protocol-relative href %s is rejected', async (href) => {
+    await expect(renderInProduction(`::card{href="${href}"}`)).rejects.toThrow();
+  });
+
   test('a link without a label is titled with its domain', async () => {
     expect(await render('::card{href="https://example.org/"}')).toContain(
       '<span class="linkcard__title">example.org</span>',
@@ -223,6 +234,16 @@ describe('wikilinks and marks', () => {
 
   test('a wikilink inside link text stays literal', async () => {
     expect(await render('[see [[course-select]]](/x)')).toBe('<p><a href="/x">see [[course-select]]</a></p>');
+  });
+
+  test('a wikilink nested deeper inside link text stays literal too', async () => {
+    expect(await render('[**see [[course-select]]**](/x) [ref [[dorm]]][r]\n\n[r]: /y')).toBe(
+      '<p><a href="/x"><strong>see [[course-select]]</strong></a> <a href="/y">ref [[dorm]]</a></p>',
+    );
+  });
+
+  test('a wikilink inside a mark inside link text stays literal', async () => {
+    expect(await render('[a ==[[dorm]]==](/x)')).toBe('<p><a href="/x">a <mark>[[dorm]]</mark></a></p>');
   });
 
   test('marks allow a single equals sign and do not run across each other', async () => {

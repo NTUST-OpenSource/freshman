@@ -52,10 +52,15 @@ export function remarkCustom() {
   return (tree, file) => {
     // --- 行內自訂文法：[[wikilink]] 與 ==mark== ---
     // 連結文字內仍解析 ==mark==，僅 wikilink 保持字面（避免巢狀連結）
+    const inLink = new WeakSet();
+    visit(tree, ['link', 'linkReference'], (link) => visit(link, 'text', (t) => void inLink.add(t)));
     visit(tree, 'text', (node, index, parent) => {
       if (!parent) return;
-      const parts = splitInline(node.value, file, { wikilink: parent.type !== 'link' });
-      if (parts) parent.children.splice(index, 1, ...parts);
+      const parts = splitInline(node.value, file, { wikilink: !inLink.has(node) });
+      if (!parts) return;
+      // the split pieces are visited next, so they must stay marked as link text
+      if (inLink.has(node)) for (const part of parts) visit(part, 'text', (t) => void inLink.add(t));
+      parent.children.splice(index, 1, ...parts);
     });
 
     // --- directive 映射 ---
@@ -70,7 +75,7 @@ export function remarkCustom() {
     function container(node) {
       const attrs = node.attributes ?? {};
       const type = node.name === 'critical' ? 'fatal' : node.name; // critical 為 fatal 別名
-      if (type in CALLOUT_TYPES) {
+      if (Object.hasOwn(CALLOUT_TYPES, type)) {
         const label = takeLabel(node);
         node.data = { hName: 'aside', hProperties: { className: ['callout', `callout--${type}`] } };
         node.children.unshift(
@@ -140,7 +145,8 @@ export function remarkCustom() {
           domain = url.hostname;
           external = true;
         } catch {
-          if (!href.startsWith('/')) return unknown(node); // 僅接受絕對 URL 或站內路徑
+          // 僅接受絕對 URL 或站內路徑；// 與 /\ 開頭會被瀏覽器當成其他網域
+          if (!href.startsWith('/') || /^\/[/\\]/.test(href)) return unknown(node);
         }
         const title = node.children.length ? [...node.children] : [text(domain || href)];
         const img = (attrs.img ?? '').trim();
