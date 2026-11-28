@@ -5,6 +5,8 @@ from urllib.parse import urlparse
 
 import pytest
 
+import parse_ics
+
 ROOT = Path(__file__).resolve().parents[2]
 PARSED = sorted((ROOT / "docs/calendar/parsed").glob("*.json"))
 ISO = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -21,6 +23,8 @@ def test_parsed_calendar_is_well_formed(path: Path) -> None:
     events = doc["events"]
     by_id = {e["id"]: e for e in events}
     assert len(by_id) == len(events), "event ids must be unique"
+    # a hand edit that breaks identities would only surface at the next sync
+    assert len(parse_ics.identities(events, "正本")) == sum(not e.get("manual") for e in events)
 
     for e in events:
         assert ISO.match(e["start"]) and ISO.match(e["end"]), e["id"]
@@ -32,13 +36,7 @@ def test_parsed_calendar_is_well_formed(path: Path) -> None:
             assert e["title"] == by_id[e["_src"]]["title"].replace("開始", "結束"), e["id"]
 
     meta = doc["meta"]
+    assert path.stem == str(meta["academicYear"]), "the site reads the year from the file name"
     assert meta["eventCount"] == len(events)
     assert meta["autoCount"] == sum(1 for e in events if e.get("auto"))
     assert meta["exceptionCount"] == sum(1 for e in events if e.get("exceptions"))
-
-
-@pytest.mark.parametrize("year", [113, 114, 115])
-def test_site_copy_matches_the_parsed_source(year: int) -> None:
-    source = ROOT / f"docs/calendar/parsed/{year}.json"
-    copy = ROOT / f"src/data/calendar-{year}.json"
-    assert copy.read_bytes() == source.read_bytes()

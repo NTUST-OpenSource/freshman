@@ -94,7 +94,7 @@ src/plugins/              custom Markdown serializer (directive to HTML) and pos
 src/scripts/              client scripts, bound to astro:page-load
 src/styles/               tokens / global / markdown / article
 src/lib/                  depts (department list), contributors (fetched from GitHub at build time)
-src/data/                 calendar-113~115.json, credits.json
+src/data/                 credits.json
 public/icons/             SVG icons, colored via CSS mask
 public/images/<slug>/     article images, always self-hosted
 scripts/parse_ics.py      converts the academic calendar ics to JSON

@@ -6,8 +6,9 @@
 
 欄位：
     機器欄位 — _titleRaw（置頂、請勿編輯）/ id / uid / start / end / title /
-               dates / splitIndex / exceptions / auto / manual
-    人工欄位 — titleDisplay / note / link（--sync 時以 id 為鍵保留）
+               dates / splitIndex / exceptions / auto / _src
+    人工欄位 — titleDisplay / note / link（--sync 時依事件身分保留）
+    人工標記 — manual（人工新增事件，--sync 只保留有此標記者）
 
 處理規則：
     1. 多事項標題自動拆分（splitIndex 標記）：先依「1.xxx 2.yyy」編號，
@@ -27,11 +28,16 @@
        已審核，不再標記例外：
        digits — 標題仍含數字，需人工判讀
        period — 去除首尾「。」後仍含「。」，多敘述句需人工拆分
-    9. --sync：人工欄位保留；人工改過的 title 沿用；舊檔多出的事件視為
-       人工新增（manual: true）保留，與自動複製事件重複者合併。
-       sync 前先驗證 id 對齊（同 id 的 uid／splitIndex／auto 必須相符）：
-       id 是同日流水號，ics 同日增刪事件會使序號位移、人工欄位貼錯對象，
-       偵測到錯位即中止不寫檔，交人工比對
+    9. --sync：以事件身分比對新舊事件，人工欄位保留、人工改過的 title 沿用。
+       事件身分：一般事件為「uid#splitIndex」（未拆分視為第 1 項，校方
+       追加事項時原事件仍對得上），auto 事件為其來源事件的身分加「#end」；
+       id 是同日流水號，同日增刪事件就會位移，不拿來比對。
+       任一側事件缺 UID、找不到來源事件或身分重複即中止不寫檔，交人工處理；
+       配對上但原文（_titleRaw）變了的事件列於 stderr，人工欄位請再確認。
+       舊檔中上游已不存在的事件一律移除並列於 stderr；只有標了 manual: true
+       的人工新增事件會保留，與新生成事件同日同名者併入該事件，
+       id 已被新生成事件占用者改用當日下一個空號。
+       舊檔必須是合法 JSON，解析失敗時報出行號與欄號
    10. DTEND 減一天的排他語意僅適用全日（VALUE=DATE）事件；DATE-TIME 值
        僅取日期部分（時區不轉換）並輸出警告，請人工確認
    11. house rules（定案內容規則）：類型連結自動附加（LINK_RULES）、
@@ -195,11 +201,6 @@ def apply_house_rules(events: list[dict], year) -> None:
                     break
 
 
-def json_lenient(text: str) -> dict:
-    """容忍手動編輯產生的 trailing comma。"""
-    return json.loads(re.sub(r",(\s*[}\]])", r"\1", text))
-
-
 def make_record(raw, id_, uid, start, end, title, **extra):
     record = {
         "_titleRaw": raw,
@@ -315,75 +316,101 @@ def parse_ics(raw: str) -> tuple[dict, list[dict]]:
     return meta_range, out
 
 
+def read_edited(path: Path) -> list[dict]:
+    try:
+        events = json.loads(path.read_text(encoding="utf-8")).get("events", [])
+    except json.JSONDecodeError as err:
+        raise SystemExit(f"[sync] {path} 第 {err.lineno} 行第 {err.colno} 欄：{err.msg}，修正後再 sync") from None
+    for e in events:
+        if not e.get("id") or not e.get("start"):
+            raise SystemExit(f"[sync] 舊檔：事件「{e.get('title', '')}」缺少 id 或 start，補上後再 sync")
+    return events
+
+
+def identities(events: list[dict], side: str) -> dict[str, dict]:
+    """Map each event's identity to the event; manual events have none and are skipped."""
+    upstream = side == "新 ics"
+    by_id = {e["id"]: e for e in events}
+    keyed: dict[str, dict] = {}
+    for e in events:
+        if e.get("manual"):
+            continue
+        base = by_id.get(e.get("_src", "")) if e.get("auto") else e
+        if base is None:
+            raise SystemExit(f"[sync] {side}：auto 事件 {e['id']} 找不到來源事件 {e.get('_src')}，請人工處理")
+        if not base.get("uid"):
+            hint = "ics 缺 UID，無法比對，請人工處理" if upstream else "人工新增的事件請標上 manual: true"
+            raise SystemExit(f"[sync] {side}：事件 {e['id']} 沒有 UID，{hint}")
+        # an unsplit entry is item 1, so it still matches when the school adds a second item
+        key = f"{base['uid']}#{max(base.get('splitIndex', 0), 1)}" + ("#end" if e.get("auto") else "")
+        if key in keyed:
+            hint = "ics 可能有同 UID 的多筆事件（如 RECURRENCE-ID），" if upstream else ""
+            raise SystemExit(f"[sync] {side}：事件身分 {key} 重複（{keyed[key]['id']}、{e['id']}），{hint}請人工處理")
+        keyed[key] = e
+    return keyed
+
+
+def apply_manual_fields(rec: dict, o: dict) -> None:
+    # titleDisplay 若等同舊 title 視為自動對齊，交由重新對齊；不同者為人工指定
+    if o.get("titleDisplay") and o["titleDisplay"] != o.get("title", ""):
+        rec["titleDisplay"] = o["titleDisplay"]
+        rec.pop("exceptions", None)  # 人工客製顯示名亦視為已審核
+    if o.get("note"):
+        rec["note"] = o["note"]
+    link = o.get("link")
+    if isinstance(link, str):
+        link = [s.strip() for s in re.split(r"[;；]", link) if s.strip()]
+    if link:
+        rec["link"] = link
+
+
+def keep_manual_title(rec: dict, o: dict, stats: dict) -> None:
+    old_title = o.get("title", "")
+    old_raw = o.get("_titleRaw", o.get("titleRaw", ""))
+    # 舊檔 _titleRaw 與新生成不同代表拆分方式改變，舊 title 不視為人工編輯
+    if old_raw and old_raw != rec["_titleRaw"]:
+        stats["rawChanged"].append(rec["id"])
+        return
+    if old_title and normalize_title(old_title) != rec["title"] and old_title != old_raw:
+        rec["title"] = normalize_width(old_title.rstrip("。.")).strip()
+        stats["titleKept"] += 1
+        rec.pop("exceptions", None)  # 人工改過即視為已審核
+    # 標題與人工檔一致且人工檔無例外 → 已審核狀態延續
+    if rec["title"] == old_title and "exceptions" not in o:
+        rec.pop("exceptions", None)
+
+
 def sync_manual(events: list[dict], edited_path: Path) -> dict:
     """把舊版（人工編輯過）檔案的人工欄位與人工新增事件併入新生成結果。"""
-    old = json_lenient(edited_path.read_text(encoding="utf-8"))
-    old_by_id = {e["id"]: e for e in old.get("events", [])}
-    stats = {"matched": 0, "titleKept": 0, "manualAdded": [], "merged": []}
+    old = read_edited(edited_path)
+    old_by_key = identities(old, "舊檔")
+    stats = {"matched": 0, "titleKept": 0, "manualKept": [], "merged": [], "removed": [], "rawChanged": []}
 
-    # id 是同日流水號：ics 同日增刪事件會使序號位移，人工欄位會靜默貼錯對象。
-    # 同 id 的 uid／splitIndex／auto 任一不符即中止，交人工比對後再 sync。
-    misaligned = []
-    for rec in events:
-        o = old_by_id.get(rec["id"])
-        if not o:
-            continue
-        if (
-            (o.get("uid") and rec.get("uid") and o["uid"] != rec["uid"])
-            or o.get("splitIndex", 0) != rec.get("splitIndex", 0)
-            or bool(o.get("auto")) != bool(rec.get("auto"))
-        ):
-            misaligned.append(rec["id"])
-    if misaligned:
-        raise SystemExit(
-            f"[sync] id 對齊檢查失敗（{len(misaligned)} 筆）：{'、'.join(misaligned[:5])}"
-            "……ics 同日事件增刪造成序號位移，請人工比對舊檔後再 sync"
-        )
-
-    def apply_manual_fields(rec: dict, o: dict) -> None:
-        # titleDisplay 若等同舊 title 視為自動對齊，交由重新對齊；不同者為人工指定
-        if o.get("titleDisplay") and o["titleDisplay"] != o.get("title", ""):
-            rec["titleDisplay"] = o["titleDisplay"]
-            rec.pop("exceptions", None)  # 人工客製顯示名亦視為已審核
-        if o.get("note"):
-            rec["note"] = o["note"]
-        link = o.get("link")
-        if isinstance(link, str):
-            link = [s.strip() for s in re.split(r"[;；]", link) if s.strip()]
-        if link:
-            rec["link"] = link
-
-    for rec in events:
-        o = old_by_id.pop(rec["id"], None)
-        if not o:
+    for key, rec in identities(events, "新 ics").items():
+        o = old_by_key.pop(key, None)
+        if o is None:
             continue
         stats["matched"] += 1
         apply_manual_fields(rec, o)
-        old_title = o.get("title", "")
-        old_raw = o.get("_titleRaw", o.get("titleRaw", ""))
-        # 舊檔 _titleRaw 與新生成不同代表拆分方式改變，舊 title 不視為人工編輯
-        if old_raw and old_raw != rec["_titleRaw"]:
-            continue
-        if old_title and normalize_title(old_title) != rec["title"] and old_title != old_raw:
-            rec["title"] = normalize_width(old_title.rstrip("。.")).strip()
-            stats["titleKept"] += 1
-            rec.pop("exceptions", None)  # 人工改過即視為已審核
-        # 標題與人工檔一致且人工檔無例外 → 已審核狀態延續
-        if rec["title"] == old_title and "exceptions" not in o:
-            rec.pop("exceptions", None)
+        keep_manual_title(rec, o, stats)
+    stats["removed"] = [f"{o['id']} {o.get('title', '')}" for o in old_by_key.values()]
 
-    # 舊檔多出的事件：與自動複製事件同日同名者合併，否則視為人工新增保留
     by_day_title = {(e["start"], e["title"]): e for e in events}
-    for o in old_by_id.values():
+    taken = {e["id"] for e in events}
+    for o in (e for e in old if e.get("manual")):
         title = normalize_width((o.get("title") or "").rstrip("。.")).strip()
         twin = by_day_title.get((o.get("start"), title))
         if twin:
             apply_manual_fields(twin, o)
             stats["merged"].append(o["id"])
             continue
+        id_ = o["id"]
+        n = 1
+        while id_ in taken:
+            id_, n = f"{o['start']}-{n}", n + 1
         record = make_record(
             o.get("_titleRaw", o.get("titleRaw", o.get("title", ""))),
-            o["id"],
+            id_,
             o.get("uid", ""),
             o["start"],
             o.get("end", o["start"]),
@@ -392,8 +419,9 @@ def sync_manual(events: list[dict], edited_path: Path) -> dict:
         )
         apply_manual_fields(record, o)
         events.append(record)
-        stats["manualAdded"].append(o["id"])
-    if stats["manualAdded"]:
+        taken.add(id_)
+        stats["manualKept"].append(id_)
+    if stats["manualKept"]:
         events.sort(key=lambda e: (e["start"], e["id"]))
     return stats
 
@@ -452,22 +480,26 @@ def main() -> int:
     doc = {"meta": meta, "events": events}
     text = json.dumps(doc, ensure_ascii=False, indent=2) + "\n"
 
+    msg = (
+        f"{meta['eventCount']} 筆事件（原始 {meta['rawEventCount']} 筆，"
+        f"自動複製 {meta['autoCount']} 筆，例外 {meta['exceptionCount']} 筆）"
+        + (f"→ {args.output}" if args.output else "")
+    )
+    if sync_stats:
+        msg += (
+            f"\n  sync：對上 {sync_stats['matched']} 筆、人工標題沿用 {sync_stats['titleKept']} 筆"
+            + (f"、與自動複製合併 {sync_stats['merged']}" if sync_stats["merged"] else "")
+            + (f"、人工新增事件保留 {sync_stats['manualKept']}" if sync_stats["manualKept"] else "")
+            + (f"\n  上游已移除 {sync_stats['removed']}" if sync_stats["removed"] else "")
+            + (f"\n  原文變動、人工欄位請確認 {sync_stats['rawChanged']}" if sync_stats["rawChanged"] else "")
+        )
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(text, encoding="utf-8")
-        msg = (
-            f"{meta['eventCount']} 筆事件（原始 {meta['rawEventCount']} 筆，"
-            f"自動複製 {meta['autoCount']} 筆，例外 {meta['exceptionCount']} 筆）→ {args.output}"
-        )
-        if sync_stats:
-            msg += (
-                f"\n  sync：對上 {sync_stats['matched']} 筆、人工標題沿用 {sync_stats['titleKept']} 筆"
-                + (f"、與自動複製合併 {sync_stats['merged']}" if sync_stats["merged"] else "")
-                + (f"、人工新增事件保留 {sync_stats['manualAdded']}" if sync_stats["manualAdded"] else "")
-            )
-        print(msg, file=sys.stderr)
     else:
         print(text)
+    # stdout carries the JSON, so the summary, including removed events, always goes to stderr
+    print(msg, file=sys.stderr)
     return 0
 
 
