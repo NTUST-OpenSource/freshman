@@ -35,10 +35,3 @@ def test_parsed_calendar_is_well_formed(path: Path) -> None:
     assert meta["eventCount"] == len(events)
     assert meta["autoCount"] == sum(1 for e in events if e.get("auto"))
     assert meta["exceptionCount"] == sum(1 for e in events if e.get("exceptions"))
-
-
-@pytest.mark.parametrize("year", [113, 114, 115])
-def test_site_copy_matches_the_parsed_source(year: int) -> None:
-    source = ROOT / f"docs/calendar/parsed/{year}.json"
-    copy = ROOT / f"src/data/calendar-{year}.json"
-    assert copy.read_bytes() == source.read_bytes()

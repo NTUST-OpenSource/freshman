@@ -1,8 +1,5 @@
 ---
 // 行事曆：三學年資料，client 依今天算「當學年 ±1」顯示窗口
-import cal113 from '../data/calendar-113.json';
-import cal114 from '../data/calendar-114.json';
-import cal115 from '../data/calendar-115.json';
 
 interface CalEvent {
   start: string;
@@ -13,8 +10,17 @@ interface CalEvent {
   link: string[];
 }
 
-const calendars = [cal113, cal114, cal115];
-const events = calendars.flatMap((c) => c.events as CalEvent[]);
+interface Calendar {
+  meta: { academicYear: number; calendarStart: string; calendarEnd: string; parsedAt: string };
+  events: CalEvent[];
+}
+
+const calendars = Object.values(
+  import.meta.glob<Calendar>('../../docs/calendar/parsed/*.json', { eager: true, import: 'default' }),
+)
+  .sort((a, b) => a.meta.academicYear - b.meta.academicYear)
+  .slice(-3);
+const events = calendars.flatMap((c) => c.events);
 
 // 依日分組（跨日展開至每天）；同日同名去重——相鄰學年檔會重複收錄交界事件
 const byDay = new Map<string, CalEvent[]>();
@@ -36,8 +42,8 @@ for (const [day, dayEvents] of byDay) {
 }
 
 // 合併月份範圍；calendarEnd 有排他月初與月末日兩種慣例，末日非 1 號時該月含入
-const starts = calendars.map((c) => c.meta.calendarStart!).sort();
-const ends = calendars.map((c) => c.meta.calendarEnd!).sort();
+const starts = calendars.map((c) => c.meta.calendarStart).sort();
+const ends = calendars.map((c) => c.meta.calendarEnd).sort();
 const [sy, sm] = starts[0].split('-').map(Number);
 let [ey, em, ed] = ends[ends.length - 1].split('-').map(Number);
 if (ed > 1) em === 12 ? ((em = 1), ey++) : em++;
