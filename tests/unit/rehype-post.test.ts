@@ -74,6 +74,12 @@ describe('rehypePost', () => {
     );
   });
 
+  test('a task item checkbox is labelled by its own text', async () => {
+    expect(await render('- [x] 甲 **乙**\n- [ ] 丙\n  - 丁')).toBe(
+      '<ul class="contains-task-list"><li class="task-list-item"><label><input type="checkbox" checked disabled> 甲 <strong>乙</strong></label></li><li class="task-list-item"><label><input type="checkbox" disabled> 丙</label><ul><li>丁</li></ul></li></ul>',
+    );
+  });
+
   test('a table inside a department block is wrapped too', async () => {
     expect(await render(':::dept{for="csie"}\n| a |\n| - |\n| 1 |\n:::')).toContain(
       '<div class="dept-block" data-dept-only="csie" data-dept-label="資工系"><div class="table-scroll"><table>',

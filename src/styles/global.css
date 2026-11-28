@@ -651,7 +651,12 @@ html.is-leaving .site-footer {
 /* 窄螢幕：只留 logo 與導覽控制 */
 @media (max-width: 520px) {
   .brand__text {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 

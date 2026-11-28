@@ -198,7 +198,7 @@
 }
 
 /* ---- 任務清單 ---- */
-.md li:has(> input[type='checkbox']) {
+.md .task-list-item {
   list-style: none;
   margin-left: -1.5em;
   padding-left: 0;

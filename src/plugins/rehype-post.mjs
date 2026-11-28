@@ -56,6 +56,14 @@ export function rehypePost() {
         }
       }
 
+      // GFM task items render a bare checkbox; the label gives it the item text as its name
+      if (node.tagName === 'input' && node.properties?.type === 'checkbox') {
+        const end = parent.children.findIndex((c, i) => i > index && c.type === 'element' && /^(ul|ol|p|div)$/.test(c.tagName));
+        const inline = parent.children.slice(index, end === -1 ? undefined : end);
+        parent.children.splice(index, inline.length, { type: 'element', tagName: 'label', properties: {}, children: inline });
+        return;
+      }
+
       // 表格 → 包一層橫向捲動容器（手機不爆版）；只跳過已包裝者，dept/tabs 等 div 容器內仍要包
       const parentCls = [].concat(parent.properties?.className ?? []);
       if (node.tagName === 'table' && !parentCls.includes('table-scroll')) {

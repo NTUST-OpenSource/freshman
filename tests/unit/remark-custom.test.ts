@@ -205,7 +205,7 @@ describe('unknown directives', () => {
 describe('mermaid', () => {
   test('a mermaid fence becomes one pre the client renders', async () => {
     expect(await render('```mermaid\ngraph LR\n  A --> B\n```')).toBe(
-      '<pre class="mermaid">graph LR  A --> B</pre>',
+      '<pre class="mermaid" tabindex="0">graph LR  A --> B</pre>',
     );
   });
 });
