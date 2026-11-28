@@ -107,14 +107,21 @@ const updatedLines = calendars
               const key = `${y}-${pad(m)}-${pad(day)}`;
               const dayEvents = byDay.get(key);
               return dayEvents ? (
-                <span class="cal__cell cal__cell--event" data-date={key}>
+                <button
+                  class="cal__cell cal__cell--event"
+                  type="button"
+                  data-date={key}
+                  aria-label={`${y} 年 ${m} 月 ${day} 日，${dayEvents.length} 個事件`}
+                  aria-controls="cal-pop"
+                  aria-expanded="false"
+                >
                   <span class="cal__num">{day}</span>
                   <span class="cal__dots" aria-hidden="true">
                     {dayEvents.slice(0, 3).map(() => (
                       <i />
                     ))}
                   </span>
-                </span>
+                </button>
               ) : (
                 <span class="cal__cell" data-date={key}>
                   <span class="cal__num">{day}</span>
@@ -127,18 +134,31 @@ const updatedLines = calendars
     }
   </div>
 
-  <button class="cal__today-btn" id="cal-today" type="button">回到今天</button>
-
-  <div class="cal__pop" id="cal-pop" hidden>
+  <div
+    class="cal__pop"
+    id="cal-pop"
+    popover="manual"
+    role="dialog"
+    aria-labelledby="cal-pop-date"
+    tabindex="-1"
+  >
     <p class="cal__pop-date" id="cal-pop-date"></p>
     <ul class="cal__pop-list" id="cal-pop-list"></ul>
   </div>
+
+  <button class="cal__today-btn" id="cal-today" type="button">回到今天</button>
 
   {/* < 跳脫：ics 來源或人工欄位含 </script> 也不會截斷資料塊 */}
   <script type="application/json" id="cal-data" is:inline set:html={JSON.stringify(payload).replace(/</g, '\\u003c')} />
 </aside>
 
 <script>
+  let calPop: {
+    close: (restoreFocus?: boolean) => void;
+    reflow: (source: EventTarget | null) => void;
+    owns: (target: Element) => boolean;
+  } | null = null;
+
   function initCalendar() {
   const calRoot = document.getElementById('cal');
   if (!calRoot || calRoot.dataset.bound) return;
@@ -154,12 +174,11 @@ const updatedLines = calendars
   const infoBtn = document.getElementById('cal-info-btn')!;
   const infoCard = document.getElementById('cal-info-card')!;
 
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const now = new Date();
-  const todayKey = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const todayKey = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' }); // sv-SE prints YYYY-MM-DD
+  const [todayY, todayM] = todayKey.split('-').map(Number);
 
   // 顯示窗口：學年 8/1 起算，當學年 ±1
-  const ayStart = now.getMonth() + 1 >= 8 ? now.getFullYear() : now.getFullYear() - 1;
+  const ayStart = todayM >= 8 ? todayY : todayY - 1;
   const windowFirst = `${ayStart - 1}-08`;
   const windowLast = `${ayStart + 2}-07`;
 
@@ -209,9 +228,20 @@ const updatedLines = calendars
     ).observe(todayCell);
   }
 
-  // ---- hover 顯示事件 popup ----
   let hideTimer: number | undefined;
   let fadeTimer: number | undefined;
+  let active: HTMLElement | null = null;
+  let pinned = false;
+  let phase: 'closed' | 'open' | 'fading' = 'closed';
+  let previewOnFocus = true;
+  function withoutFocusPreview(fn: () => void) {
+    previewOnFocus = false;
+    try {
+      fn();
+    } finally {
+      previewOnFocus = true;
+    }
+  }
 
   function fillPop(key: string) {
     const [y, m, d] = key.split('-').map(Number);
@@ -236,7 +266,7 @@ const updatedLines = calendars
           a.href = url;
           a.target = '_blank';
           a.rel = 'noopener noreferrer';
-          a.textContent = new URL(url).hostname;
+          a.textContent = URL.canParse(url) ? new URL(url).hostname : url;
           li.appendChild(a);
         }
         return li;
@@ -244,41 +274,138 @@ const updatedLines = calendars
     );
   }
 
-  function showPop(cell: HTMLElement) {
-    clearTimeout(hideTimer);
-    clearTimeout(fadeTimer);
-    fillPop(cell.dataset.date!);
-    pop.hidden = false;
+  function place(cell: HTMLElement) {
     const r = cell.getBoundingClientRect();
     const pw = pop.offsetWidth;
     const ph = pop.offsetHeight;
     // 優先顯示在行事曆卡片左側，空間不足時翻到右側，再夾回視窗內
     let left = r.left - pw - 12;
+    let top = r.top + r.height / 2 - ph / 2;
     if (left < 8) left = r.right + 12;
-    if (left + pw > innerWidth - 8) left = Math.max(8, innerWidth - pw - 8);
-    const top = Math.min(Math.max(8, r.top + r.height / 2 - ph / 2), innerHeight - ph - 8);
+    if (left + pw > innerWidth - 8) {
+      left = Math.min(Math.max(8, r.left + r.width / 2 - pw / 2), innerWidth - pw - 8);
+      top = r.bottom + 8 + ph <= innerHeight - 8 ? r.bottom + 8 : r.top - ph - 8;
+    }
+    top = Math.min(Math.max(8, top), innerHeight - ph - 8);
     pop.style.left = `${left}px`;
     pop.style.top = `${top}px`;
-    requestAnimationFrame(() => pop.classList.add('cal__pop--show'));
   }
 
-  function hidePop(delay = 140) {
+  const cells = visible.flatMap((s) => [...s.querySelectorAll<HTMLElement>('.cal__cell--event')]);
+  let tabStop: HTMLElement | undefined;
+  function rove(cell: HTMLElement) {
+    if (tabStop) tabStop.tabIndex = -1;
+    cell.tabIndex = 0;
+    tabStop = cell;
+  }
+  for (const cell of document.querySelectorAll<HTMLElement>('.cal__cell--event')) cell.tabIndex = -1;
+  const firstUpcoming = cells.find((c) => c.dataset.date! >= todayKey) ?? cells.at(-1);
+  if (firstUpcoming) rove(firstUpcoming);
+
+  function open(cell: HTMLElement, pin: boolean) {
     clearTimeout(hideTimer);
-    hideTimer = window.setTimeout(() => {
-      pop.classList.remove('cal__pop--show');
-      fadeTimer = window.setTimeout(() => (pop.hidden = true), 170); // 等淡出跑完再 hidden
-    }, delay);
+    clearTimeout(fadeTimer);
+    if (active !== cell) fillPop(cell.dataset.date!);
+    if (active && active !== cell) active.setAttribute('aria-expanded', 'false');
+    active = cell;
+    pinned = pin;
+    cell.setAttribute('aria-expanded', 'true');
+    rove(cell);
+    if (phase === 'closed') pop.showPopover(); // synchronous, so place() measures the real size
+    phase = 'open';
+    place(cell);
+    requestAnimationFrame(() => phase === 'open' && pop.classList.add('cal__pop--show'));
   }
 
-  // popup 移出 .cal，徹底避開 overflow/stacking/containing block 影響
-  document.body.appendChild(pop);
-  for (const cell of document.querySelectorAll<HTMLElement>('.cal__cell--event')) {
-    cell.addEventListener('pointerenter', () => showPop(cell));
-    cell.addEventListener('pointerleave', () => hidePop());
+  function close(restoreFocus = false) {
+    clearTimeout(hideTimer);
+    pinned = false;
+    if (!active || phase !== 'open') return;
+    phase = 'fading';
+    const day = active;
+    day.setAttribute('aria-expanded', 'false');
+    pop.classList.remove('cal__pop--show');
+    if (restoreFocus && pop.contains(document.activeElement)) withoutFocusPreview(() => day.focus());
+    fadeTimer = window.setTimeout(() => {
+      if (pop.matches(':popover-open')) pop.hidePopover();
+      phase = 'closed';
+    }, 160);
   }
-  pop.addEventListener('pointerenter', () => clearTimeout(hideTimer));
-  pop.addEventListener('pointerleave', () => hidePop());
-  scroller.addEventListener('scroll', () => hidePop(0), { passive: true });
+
+  const closeSoon = (delay = 140) => {
+    clearTimeout(hideTimer);
+    hideTimer = window.setTimeout(() => close(), delay);
+  };
+
+  let dismissed: HTMLElement | null = null;
+  const keyboardHeld = () => !!active?.matches(':focus-visible') || pop.contains(document.activeElement);
+  for (const cell of cells) {
+    // pointermove, not pointerenter: days scrolling under a still cursor fire enter but no move
+    cell.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch' || pinned || cell === dismissed) return;
+      if (active === cell && phase === 'open') clearTimeout(hideTimer);
+      else open(cell, false);
+    });
+    cell.addEventListener('pointerleave', (e) => {
+      if (cell === dismissed) dismissed = null;
+      if (e.pointerType !== 'touch' && !pinned && !keyboardHeld()) closeSoon();
+    });
+    cell.addEventListener('focus', () => {
+      if (previewOnFocus && !pinned && cell.matches(':focus-visible')) open(cell, false);
+    });
+    cell.addEventListener('blur', (e) => {
+      if (pop.contains(e.relatedTarget as Node | null)) return;
+      pinned = false;
+      closeSoon();
+    });
+    cell.addEventListener('click', (e) => {
+      if (pinned && active === cell && phase === 'open') {
+        if (e.detail > 0 && cell.matches(':hover')) dismissed = cell;
+        return close();
+      }
+      dismissed = null;
+      open(cell, true);
+      if (e.detail === 0) pop.focus(); // click.detail is 0 for keyboard activation
+    });
+  }
+  scroller.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const i = cells.indexOf(e.target as HTMLElement);
+    const to = { ArrowLeft: i - 1, ArrowUp: i - 1, ArrowRight: i + 1, ArrowDown: i + 1, Home: 0, End: cells.length - 1 }[
+      e.key
+    ];
+    if (i < 0 || to === undefined || !cells[to]) return;
+    e.preventDefault();
+    rove(cells[to]);
+    cells[to].focus();
+  });
+
+  pop.addEventListener('pointerenter', () => {
+    if (active) open(active, pinned);
+  });
+  pop.addEventListener('pointerleave', () => {
+    if (!pinned && !keyboardHeld()) closeSoon();
+  });
+  pop.addEventListener('focusout', (e) => {
+    const to = e.relatedTarget as Node | null;
+    if (!pop.contains(to) && to !== active) close();
+  });
+
+  calPop = {
+    close,
+    reflow(source) {
+      if (!active || phase !== 'open' || (source instanceof Node && pop.contains(source))) return;
+      if (keyboardHeld()) return place(active);
+      if (!pinned) return close();
+      const r = active.getBoundingClientRect();
+      const s = scroller.getBoundingClientRect();
+      const title = active.closest('.cal__month')?.querySelector<HTMLElement>('.cal__month-title')?.offsetHeight ?? 0;
+      const mid = r.top + r.height / 2;
+      if (mid < Math.max(s.top + title, 0) || mid > Math.min(s.bottom, innerHeight)) close();
+      else place(active);
+    },
+    owns: (target) => pop.contains(target) || !!target.closest('.cal__cell--event'),
+  };
 
   // ---- i 提示卡：點擊切換更新時間 ----
   infoBtn.addEventListener('click', (e) => {
@@ -303,8 +430,18 @@ const updatedLines = calendars
     if (infoCard && !infoCard.hidden && !infoCard.contains(e.target as Node)) closeInfoCard();
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeInfoCard();
+    if (e.key !== 'Escape') return;
+    closeInfoCard();
+    calPop?.close(true);
   });
+  // pointerdown, not click: iOS Safari fires no click on taps over non-interactive areas
+  document.addEventListener('pointerdown', (e) => {
+    if (calPop && e.target instanceof Element && !calPop.owns(e.target)) calPop.close();
+  });
+  // capture catches the calendar's own scroller as well as the page
+  window.addEventListener('scroll', (e) => calPop?.reflow(e.target), { passive: true, capture: true });
+  window.addEventListener('resize', () => calPop?.reflow(null), { passive: true });
+  document.addEventListener('astro:before-swap', () => (calPop = null));
   document.addEventListener('astro:page-load', initCalendar);
 </script>
 
@@ -437,6 +574,7 @@ const updatedLines = calendars
     justify-content: center;
     gap: 0.15rem;
     border-radius: var(--radius-s);
+    font: inherit;
     font-size: var(--text-small);
     color: var(--ink);
     border: none;
@@ -451,9 +589,18 @@ const updatedLines = calendars
     transition: background var(--dur) var(--ease), scale var(--dur) var(--ease);
   }
 
-  .cal__cell--event:hover {
+  .cal__cell--event:is(:hover, [aria-expanded='true']) {
     background: color-mix(in oklab, var(--brand) 16%, var(--paper));
     scale: 1.06;
+  }
+
+  .cal__cell--past:focus-visible {
+    opacity: 1;
+  }
+
+  .cal__cell--event:focus-visible {
+    border-radius: var(--radius-s);
+    outline-offset: 1px;
   }
 
   .cal__cell--past {
@@ -515,25 +662,31 @@ const updatedLines = calendars
   }
 
 
-  /* ---- hover popup ---- */
   .cal__pop {
     position: fixed;
-    z-index: 30;
-    width: 18rem;
+    inset: auto;
+    margin: 0;
+    width: min(18rem, calc(100vw - 16px));
+    max-height: calc(100dvh - 16px); /* the popover UA style scrolls whatever overflows */
+    color: var(--ink);
     background: var(--paper);
     border: 1px solid var(--line);
     border-radius: var(--radius);
     box-shadow: 0 16px 44px rgb(20 18 24 / 0.16);
     padding: 0.8rem 1rem;
+    overflow-wrap: anywhere;
     opacity: 0;
     translate: 0 6px;
     transition: opacity var(--dur) var(--ease), translate var(--dur) var(--ease);
-    pointer-events: auto;
   }
 
   .cal__pop--show {
     opacity: 1;
     translate: 0 0;
+  }
+
+  .cal__pop:focus-visible {
+    border-radius: var(--radius);
   }
 
   .cal__pop-date {
