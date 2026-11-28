@@ -724,3 +724,8 @@ FodyWeavers.xsd
 
 # End of https://www.toptal.com/developers/gitignore/api/macos,windows,linux,visualstudio,visualstudiocode,jetbrains+all,node,react.astro/
 .astro/
+
+# Test output
+test-results/
+playwright-report/
+.lighthouseci/
