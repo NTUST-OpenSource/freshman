@@ -29,8 +29,9 @@
        digits — 標題仍含數字，需人工判讀
        period — 去除首尾「。」後仍含「。」，多敘述句需人工拆分
     9. --sync：以事件身分比對新舊事件，人工欄位保留、人工改過的 title 沿用。
-       事件身分：一般事件為「uid#splitIndex」，auto 事件為其來源事件的身分
-       加「#end」；id 是同日流水號，同日增刪事件就會位移，不拿來比對。
+       事件身分：一般事件為「uid#splitIndex」（未拆分視為第 1 項，校方
+       追加事項時原事件仍對得上），auto 事件為其來源事件的身分加「#end」；
+       id 是同日流水號，同日增刪事件就會位移，不拿來比對。
        任一側事件缺 UID、找不到來源事件或身分重複即中止不寫檔，交人工處理；
        配對上但原文（_titleRaw）變了的事件列於 stderr，人工欄位請再確認。
        舊檔中上游已不存在的事件一律移除並列於 stderr；只有標了 manual: true
@@ -340,7 +341,8 @@ def identities(events: list[dict], side: str) -> dict[str, dict]:
         if not base.get("uid"):
             hint = "ics 缺 UID，無法比對，請人工處理" if upstream else "人工新增的事件請標上 manual: true"
             raise SystemExit(f"[sync] {side}：事件 {e['id']} 沒有 UID，{hint}")
-        key = f"{base['uid']}#{base.get('splitIndex', 0)}" + ("#end" if e.get("auto") else "")
+        # an unsplit entry is item 1, so it still matches when the school adds a second item
+        key = f"{base['uid']}#{max(base.get('splitIndex', 0), 1)}" + ("#end" if e.get("auto") else "")
         if key in keyed:
             hint = "ics 可能有同 UID 的多筆事件（如 RECURRENCE-ID），" if upstream else ""
             raise SystemExit(f"[sync] {side}：事件身分 {key} 重複（{keyed[key]['id']}、{e['id']}），{hint}請人工處理")

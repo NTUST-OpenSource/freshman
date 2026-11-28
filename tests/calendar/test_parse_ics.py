@@ -293,7 +293,7 @@ def test_an_event_gone_upstream_is_removed_and_listed(ics: Path, tmp_path: Path,
     ("old_events", "message"),
     [
         ([{"id": "d-1", "start": "d", "title": "沒標 manual"}], "d-1 沒有 UID"),
-        ([m.make_record("A", "d-1", "uid-a", "d", "d", "A"), m.make_record("A", "d-2", "uid-a", "d", "d", "A")], "uid-a#0 重複"),
+        ([m.make_record("A", "d-1", "uid-a", "d", "d", "A"), m.make_record("A", "d-2", "uid-a", "d", "d", "A")], "uid-a#1 重複"),
         ([m.make_record("A", "e-1", "uid-a", "e", "e", "A結束", auto=True, _src="d-9")], "e-1 找不到來源事件 d-9"),
     ],
 )
@@ -332,3 +332,15 @@ def test_an_upstream_problem_is_reported_as_one(tmp_path: Path, events: list[dic
 def test_an_old_event_without_id_or_start_stops_the_sync(tmp_path: Path, event: dict) -> None:
     with pytest.raises(SystemExit, match="「人工」缺少 id 或 start"):
         m.sync_manual([], write_old(tmp_path, [{**event, "title": "人工", "manual": True}]))
+
+
+def test_an_entry_that_gains_a_second_item_keeps_its_fields(tmp_path: Path) -> None:
+    single = m.make_record("A開始", "d-1", "u", "d", "d", "A開始")
+    old = write_old(tmp_path, [{**single, "note": "A 的備註", "titleDisplay": "A 顯示"}])
+    events = [
+        m.make_record("1.A開始", "d-1", "u", "d", "d", "A開始", splitIndex=1),
+        m.make_record("2.B開始", "d-2", "u", "d", "d", "B開始", splitIndex=2),
+    ]
+    stats = m.sync_manual(events, old)
+    assert (events[0]["note"], events[0]["titleDisplay"]) == ("A 的備註", "A 顯示")
+    assert stats["removed"] == [] and stats["rawChanged"] == ["d-1"]

@@ -34,7 +34,7 @@ python3 scripts/parse_ics.py <輸入.ics> -o docs/calendar/parsed/116.json
 - 人工欄位：`titleDisplay`、`note`、`link`（陣列）
 - 人工標記：`manual: true`（人工新增事件）。沒標的話，沒有 UID 的事件會讓 sync 中止，有 UID 的會被當成上游已刪除而移除
 - `--sync` 保留人工欄位與人工標題；`titleDisplay` 等同 `title` 視為自動對齊（會隨新 title 更新），不同者視為人工指定
-- `--sync` 以事件身分比對新舊事件，不比 `id`：一般事件為 `uid#splitIndex`，auto 事件為來源事件身分加 `#end`；同日增刪事件不影響比對
+- `--sync` 以事件身分比對新舊事件，不比 `id`：一般事件為 `uid#splitIndex`（未拆分視為第 1 項），auto 事件為來源事件身分加 `#end`；同日增刪事件、同一筆追加事項都不影響原事件的比對
 - 舊檔中上游已不存在、又沒標 `manual: true` 的事件一律移除，stderr 會列出「上游已移除」清單
 - 人工檔必須是合法 JSON，解析失敗時腳本報出行號與欄號並中止，不寫檔
 
