@@ -7,7 +7,6 @@ on:
   workflow_dispatch:
     inputs:
       update-visual:
-        description: Regenerate the visual baselines and upload them as an artifact
         type: boolean
         default: false
 
