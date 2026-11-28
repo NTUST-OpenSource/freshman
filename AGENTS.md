@@ -62,9 +62,9 @@
 - `npm test`：Vitest，`src/plugins`、`src/lib` 覆蓋率不得低於 90%
 - `uv run pytest`：`scripts/parse_ics.py` 與行事曆資料契約，覆蓋率不得低於 90%
 - `npm run check:dist`：檢查 `dist` 的 CSP hash、站內連結與錨點，並跑 html-validate
-- `npm run test:e2e`：Playwright 對 `dist` 跑 Chromium、Firefox、WebKit 各兩種寬度（1440、375），含 axe 與互動測試；先 build
+- `npm run test:e2e`：Playwright 對 `dist` 跑 Chromium、Firefox、WebKit 各兩種寬度（1440、375），含 axe 與互動測試；先 build，第一次跑前先 `npx playwright install`（Linux 加 `--with-deps`）
 - 視覺基準圖只在 CI 用的 Linux 容器產生：本機跑 `npm run test:visual:update`（需 Docker），或手動觸發 CI 並勾選 `update-visual`，再下載 artifact
-- 首頁暫不在 Lighthouse 範圍內，原因見 `TODO.md`
+- 首頁暫不在 Lighthouse 範圍內，交通頁的效能分數只警告不擋，原因見 `TODO.md`
 
 ## 工作流程
 
