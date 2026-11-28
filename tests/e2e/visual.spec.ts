@@ -26,6 +26,8 @@ test('home page', async ({ page }) => {
 test('prototype article', async ({ page }) => {
   await page.goto('/article/prototype/', { waitUntil: 'networkidle' });
   await expect(page.locator('pre.mermaid[data-processed] svg[viewBox]').first()).toBeVisible();
+  // a first visit shows the department hint after a delay; the baseline has it shown
+  await expect(page.locator('#dept-hint')).toHaveClass(/dept-hint--show/);
   await settleMedia(page);
   await expect(page).toHaveScreenshot('prototype.png', {
     fullPage: true,

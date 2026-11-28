@@ -8,17 +8,18 @@ export const PAGES = fs
   .map((file) => `/${file.split(path.sep).join('/').replace(/index\.html$/, '')}`)
   .sort();
 
-const PIXEL = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
-  'base64',
-);
+// stand-ins keep each image's aspect ratio, which the layout and screenshot masks follow
+const STAND_INS: Record<string, string> = {
+  'i.ytimg.com': '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360"/>',
+  'avatars.githubusercontent.com': '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"/>',
+};
 
 export const test = base.extend<{ externalImages: void; consoleErrors: string[] }>({
   // a renamed avatar or a network blip would log a load error and fail an unrelated test
   externalImages: [
     async ({ context }, use) => {
       await context.route(/^https:\/\/(i\.ytimg\.com|avatars\.githubusercontent\.com)\//, (route) =>
-        route.fulfill({ contentType: 'image/png', body: PIXEL }),
+        route.fulfill({ contentType: 'image/svg+xml', body: STAND_INS[new URL(route.request().url()).hostname] }),
       );
       await use();
     },
