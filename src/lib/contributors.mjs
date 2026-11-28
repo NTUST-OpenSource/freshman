@@ -5,6 +5,9 @@ const REPO = 'NTUST-OpenSource/freshman';
 /* not import.meta.url: the build bundles this module elsewhere, cwd stays the project root */
 const CACHE = path.join(process.cwd(), 'node_modules', '.astro', 'contributors-cache.json');
 
+/** @typedef {{ login: string, url: string }} Contributor */
+
+/** @type {Promise<Contributor[] | null> | null} */
 let pending = null;
 
 async function fromApi() {
