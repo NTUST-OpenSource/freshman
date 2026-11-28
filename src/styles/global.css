@@ -367,6 +367,10 @@ html.is-leaving .site-footer {
     translate var(--dur) var(--ease);
 }
 
+.dept-hint[hidden] {
+  display: none;
+}
+
 .dept-hint--show {
   opacity: 1;
   scale: 1;
