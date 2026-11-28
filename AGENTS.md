@@ -56,6 +56,16 @@
 - 信箱只列 `docs/dump/about.md` 已載明的那幾位；含 `mailto:` 的區塊必須包在 `<!--email_off-->` 內
 - 第三方素材授權記在 `NOTICE`
 
+## 測試
+
+- `npm run check`：astro check
+- `npm test`：Vitest，`src/plugins`、`src/lib` 覆蓋率不得低於 90%
+- `uv run pytest`：`scripts/parse_ics.py` 與行事曆資料契約，覆蓋率不得低於 90%
+- `npm run check:dist`：檢查 `dist` 的 CSP hash、站內連結與錨點，並跑 html-validate
+- `npm run test:e2e`：Playwright 對 `dist` 跑 Chromium、Firefox、WebKit 各兩種寬度（1440、375），含 axe 與互動測試；先 build
+- 視覺基準圖只在 CI 用的 Linux 容器產生：本機跑 `npm run test:visual:update`（需 Docker），或手動觸發 CI 並勾選 `update-visual`，再下載 artifact
+- 首頁暫不在 Lighthouse 範圍內，原因見 `TODO.md`
+
 ## 工作流程
 
 - 改 `astro.config.mjs`、`src/plugins/` 或 `src/content.config.ts` 後：停 dev server → `rm -rf .astro node_modules/.astro node_modules/.vite` → 重啟
