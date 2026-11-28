@@ -27,6 +27,7 @@ from typing import Any
 REPO = "NTUST-OpenSource/freshman"
 BASE = "dev"
 REVIEWER = "xinshoutw"
+GREPTILE = "greptile-apps"
 
 SCORE_RE = re.compile(r"confidence score[^0-9]*([0-9]+)\s*/\s*5", re.I)
 TAG_RE = re.compile(r"<[^>]*>")
@@ -37,8 +38,9 @@ query($owner:String!,$name:String!,$pr:Int!){
   repository(owner:$owner,name:$name){pullRequest(number:$pr){
     headRefOid
     body
-    reviews(last:30){nodes{author{login} body submittedAt}}
-    comments(last:100){nodes{author{login} body updatedAt}}
+    editor{login __typename}
+    reviews(last:30){nodes{author{login __typename} body submittedAt}}
+    comments(last:100){nodes{author{login __typename} body updatedAt}}
   }}}
 """
 
@@ -80,8 +82,10 @@ def gql(query: str, repo: str, pr: int, cursor: str | None = None) -> dict[str, 
     return pull
 
 
-def by_greptile(node: dict[str, Any] | None) -> bool:
-    return "greptile" in (((node or {}).get("author") or {}).get("login") or "").lower()
+def by_greptile(actor: dict[str, Any] | None) -> bool:
+    # GraphQL drops the [bot] suffix from an app's login, so only the type
+    # tells the app apart from a user account of the same name.
+    return (actor or {}).get("login") == GREPTILE and (actor or {}).get("__typename") == "Bot"
 
 
 def open_threads(repo: str, pr: int) -> list[dict[str, Any]]:
@@ -110,7 +114,7 @@ def summarise(thread: dict[str, Any]) -> dict[str, Any]:
 def greptile_check(repo: str, sha: str) -> dict[str, Any] | None:
     runs = json.loads(run(["gh", "api", f"repos/{repo}/commits/{sha}/check-runs"]))
     for check in runs.get("check_runs", []):
-        if "greptile" in (check.get("name") or "").lower():
+        if (check.get("app") or {}).get("slug") == GREPTILE:
             return check
     return None
 
@@ -118,7 +122,7 @@ def greptile_check(repo: str, sha: str) -> dict[str, Any] | None:
 def score_of(node: dict[str, Any], stamp: str, head: str) -> tuple[str, str] | None:
     body = node.get("body") or ""
     found = SCORE_RE.search(body)
-    if not (by_greptile(node) and found and head in body):
+    if not (by_greptile(node.get("author")) and found and head in body):
         return None
     return (node[stamp], found.group(1))
 
@@ -148,7 +152,7 @@ def status(repo: str, pr: int) -> dict[str, Any]:
     if reviewed:
         if dated:
             score = dated[-1][1]
-        elif in_body and head in (state.get("body") or ""):
+        elif in_body and head in (state.get("body") or "") and by_greptile(state.get("editor")):
             score = in_body.group(1)
 
     threads = open_threads(repo, pr)
