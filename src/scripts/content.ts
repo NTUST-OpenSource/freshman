@@ -44,12 +44,12 @@ export function initCodeCopy() {
 }
 
 export function initYt() {
-  for (const a of document.querySelectorAll('a.yt[data-yt-id]')) {
+  for (const a of document.querySelectorAll<HTMLAnchorElement>('a.yt[data-yt-id]')) {
     a.addEventListener('click', (e) => {
       // hand modifier clicks back to the browser; the element is replaced, so no once
       if (e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
-      const id = (a as HTMLElement).dataset.ytId;
+      const id = a.dataset.ytId;
       const iframe = document.createElement('iframe');
       iframe.className = 'yt__iframe';
       iframe.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1`;

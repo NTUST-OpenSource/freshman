@@ -76,7 +76,8 @@ a {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    /* with any non-zero value every property transitions, and mermaid measures its labels mid-transition */
+    transition-duration: 0s !important;
     animation-delay: 0s !important; /* 只歸零 duration 的話，內容仍會依 delay 逐個彈出 */
     transition-delay: 0s !important;
   }
@@ -367,6 +368,10 @@ html.is-leaving .site-footer {
     translate var(--dur) var(--ease);
 }
 
+.dept-hint[hidden] {
+  display: none;
+}
+
 .dept-hint--show {
   opacity: 1;
   scale: 1;
@@ -651,7 +656,12 @@ html.is-leaving .site-footer {
 /* 窄螢幕：只留 logo 與導覽控制 */
 @media (max-width: 520px) {
   .brand__text {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 

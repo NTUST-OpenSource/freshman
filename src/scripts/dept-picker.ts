@@ -114,6 +114,7 @@ export function initDeptHint() {
 
   setTimeout(() => {
     hint.hidden = false;
-    requestAnimationFrame(() => hint.classList.add('dept-hint--show'));
+    hint.getBoundingClientRect(); // the fade needs one style pass with the hint shown but not yet --show
+    hint.classList.add('dept-hint--show');
   }, 1400);
 }

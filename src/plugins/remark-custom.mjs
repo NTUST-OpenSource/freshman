@@ -275,7 +275,7 @@ export function remarkCustom() {
       value: undefined,
       data: {
         hName: 'pre',
-        hProperties: { className: ['mermaid'] },
+        hProperties: { className: ['mermaid'], tabIndex: 0 },
         hChildren: [{ type: 'text', value: node.value }],
       },
     });

@@ -7,7 +7,12 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "vitest run --coverage",
+    "check:dist": "node scripts/check-dist.mjs && html-validate \"dist/**/*.html\"",
+    "test:e2e": "playwright test",
+    "test:visual:update": "./scripts/update-visual-baselines.sh"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.3.10",
@@ -20,10 +25,17 @@
     "remark-directive": "^4.0.0",
     "unist-util-visit": "^5.2.0"
   },
-  "devDependencies": {
-    "puppeteer-core": "^25.18.1"
-  },
   "engines": {
     "node": ">=22.12.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
+    "@lhci/cli": "^0.16.1",
+    "@playwright/test": "^1.65.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "html-validate": "^11.23.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }
