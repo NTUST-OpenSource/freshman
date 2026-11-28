@@ -155,7 +155,7 @@ const updatedLines = calendars
 <script>
   let calPop: {
     close: (restoreFocus?: boolean) => void;
-    reflow: () => void;
+    reflow: (source: EventTarget | null) => void;
     owns: (target: Element) => boolean;
   } | null = null;
 
@@ -327,8 +327,7 @@ const updatedLines = calendars
     pop.classList.remove('cal__pop--show');
     if (restoreFocus && pop.contains(document.activeElement)) withoutFocusPreview(() => day.focus());
     fadeTimer = window.setTimeout(() => {
-      // hidePopover may hand focus back to the day by itself
-      withoutFocusPreview(() => pop.matches(':popover-open') && pop.hidePopover());
+      if (pop.matches(':popover-open')) pop.hidePopover();
       phase = 'closed';
     }, 160);
   }
@@ -338,14 +337,16 @@ const updatedLines = calendars
     hideTimer = window.setTimeout(() => close(), delay);
   };
 
+  let dismissed: HTMLElement | null = null;
   for (const cell of cells) {
     // pointermove, not pointerenter: days scrolling under a still cursor fire enter but no move
     cell.addEventListener('pointermove', (e) => {
-      if (e.pointerType === 'touch' || pinned) return;
+      if (e.pointerType === 'touch' || pinned || cell === dismissed) return;
       if (active === cell && phase === 'open') clearTimeout(hideTimer);
       else open(cell, false);
     });
     cell.addEventListener('pointerleave', (e) => {
+      if (cell === dismissed) dismissed = null;
       if (e.pointerType !== 'touch' && !pinned) closeSoon();
     });
     cell.addEventListener('focus', () => {
@@ -357,12 +358,17 @@ const updatedLines = calendars
       closeSoon();
     });
     cell.addEventListener('click', (e) => {
-      if (pinned && active === cell && phase === 'open') return close();
+      if (pinned && active === cell && phase === 'open') {
+        if (e.detail > 0 && cell.matches(':hover')) dismissed = cell;
+        return close();
+      }
+      dismissed = null;
       open(cell, true);
       if (e.detail === 0) pop.focus(); // click.detail is 0 for keyboard activation
     });
   }
   scroller.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     const i = cells.indexOf(e.target as HTMLElement);
     const to = { ArrowLeft: i - 1, ArrowUp: i - 1, ArrowRight: i + 1, ArrowDown: i + 1, Home: 0, End: cells.length - 1 }[
       e.key
@@ -386,16 +392,16 @@ const updatedLines = calendars
 
   calPop = {
     close,
-    reflow() {
-      if (!active || phase !== 'open') return;
+    reflow(source) {
+      if (!active || phase !== 'open' || (source instanceof Node && pop.contains(source))) return;
       const keyboard = active.matches(':focus-visible') || pop.contains(document.activeElement);
       if (keyboard) return place(active);
       if (!pinned) return close();
       const r = active.getBoundingClientRect();
       const s = scroller.getBoundingClientRect();
-      const title = scroller.querySelector<HTMLElement>('.cal__month-title')?.offsetHeight ?? 0;
+      const title = active.closest('.cal__month')?.querySelector<HTMLElement>('.cal__month-title')?.offsetHeight ?? 0;
       const mid = r.top + r.height / 2;
-      if (mid < s.top + title || mid > s.bottom) close();
+      if (mid < Math.max(s.top + title, 0) || mid > Math.min(s.bottom, innerHeight)) close();
       else place(active);
     },
     owns: (target) => pop.contains(target) || !!target.closest('.cal__cell--event'),
@@ -433,7 +439,8 @@ const updatedLines = calendars
     if (calPop && e.target instanceof Element && !calPop.owns(e.target)) calPop.close();
   });
   // capture catches the calendar's own scroller as well as the page
-  window.addEventListener('scroll', () => calPop?.reflow(), { passive: true, capture: true });
+  window.addEventListener('scroll', (e) => calPop?.reflow(e.target), { passive: true, capture: true });
+  document.addEventListener('astro:before-swap', () => (calPop = null));
   document.addEventListener('astro:page-load', initCalendar);
 </script>
 
@@ -584,6 +591,10 @@ const updatedLines = calendars
   .cal__cell--event:is(:hover, [aria-expanded='true']) {
     background: color-mix(in oklab, var(--brand) 16%, var(--paper));
     scale: 1.06;
+  }
+
+  .cal__cell--past:focus-visible {
+    opacity: 1;
   }
 
   .cal__cell--event:focus-visible {
