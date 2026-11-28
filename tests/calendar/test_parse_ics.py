@@ -160,8 +160,11 @@ def test_house_rules_leave_the_year_alone_without_one() -> None:
     assert events[0]["title"] == "本學年度開始"
 
 
-def test_json_lenient_tolerates_trailing_commas() -> None:
-    assert m.json_lenient('{"a": [1, 2,], }') == {"a": [1, 2]}
+def test_a_malformed_edit_is_reported_with_its_position(tmp_path: Path) -> None:
+    old = tmp_path / "old.json"
+    old.write_text('{"events": [\n  {"id": "d-1"},\n]}', encoding="utf-8")
+    with pytest.raises(SystemExit, match=r"old\.json 第 \d+ 行第 \d+ 欄"):
+        m.sync_manual([], old)
 
 
 def test_make_record_drops_empty_extras_and_flags_exceptions() -> None:
@@ -226,12 +229,11 @@ def test_sync_keeps_manual_fields(ics: Path, tmp_path: Path, monkeypatch: pytest
     holiday["note"] = "人工備註"
     first(old, "第 1 次校務會議")["title"] = "第 1 次校務會議"
     old["events"].append(
-        {"id": "2026-12-25-1", "start": "2026-12-25", "title": "人工新增。", "note": "x", "link": "https://c.example/"}
+        {"id": "2026-12-25-1", "start": "2026-12-25", "title": "人工新增。", "note": "x", "link": "https://c.example/", "manual": True}
     )
-    old["events"].append({"id": "2026-08-24-9", "start": "2026-08-24", "title": "新生選課結束", "note": "合併"})
+    old["events"].append({"id": "2026-08-24-9", "start": "2026-08-24", "title": "新生選課結束", "note": "合併", "manual": True})
     edited = tmp_path / "edited.json"
-    edited.write_text(json.dumps(old, ensure_ascii=False) + ",", encoding="utf-8")
-    edited.write_text(edited.read_text(encoding="utf-8")[:-1], encoding="utf-8")
+    edited.write_text(json.dumps(old, ensure_ascii=False), encoding="utf-8")
 
     out = tmp_path / "synced.json"
     assert run_main(monkeypatch, str(ics), "--sync", str(edited), "-o", str(out)) == 0
@@ -257,8 +259,50 @@ def test_sync_ignores_an_old_title_when_the_split_changed(tmp_path: Path) -> Non
     assert events[0]["title"] == "新標題"
 
 
-def test_sync_aborts_when_ids_shift(tmp_path: Path) -> None:
+def write_old(tmp_path: Path, events: list[dict]) -> Path:
     old = tmp_path / "old.json"
-    old.write_text(json.dumps({"events": [m.make_record("A", "d-1", "uid-a", "d", "d", "A")]}), encoding="utf-8")
-    with pytest.raises(SystemExit, match="id 對齊檢查失敗"):
-        m.sync_manual([m.make_record("X", "d-1", "uid-x", "d", "d", "X")], old)
+    old.write_text(json.dumps({"events": events}, ensure_ascii=False), encoding="utf-8")
+    return old
+
+
+def test_a_same_day_insertion_keeps_fields_on_their_own_event(tmp_path: Path) -> None:
+    a = m.make_record("A開始（至1月2日止）", "d-1", "uid-a", "d", "d", "A開始")
+    a_end = m.make_record("A開始（至1月2日止）", "e-1", "uid-a", "e", "e", "A結束", auto=True, _src="d-1")
+    old = write_old(tmp_path, [{**a, "note": "A 的備註"}, {**a_end, "note": "A 結束的備註"}])
+    # upstream adds B earlier on the same day, so A moves from d-1 to d-2
+    events = [
+        m.make_record("B", "d-1", "uid-b", "d", "d", "B"),
+        {**a, "id": "d-2"},
+        {**a_end, "_src": "d-2"},
+    ]
+    stats = m.sync_manual(events, old)
+    assert [e["note"] for e in events] == ["", "A 的備註", "A 結束的備註"]
+    assert stats["matched"] == 2 and stats["removed"] == []
+
+
+def test_an_event_gone_upstream_is_removed_and_listed(ics: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    old = write_old(tmp_path, [{**m.make_record("停辦", "2026-11-11-1", "uid-gone", "2026-11-11", "2026-11-11", "停辦"), "note": "x"}])
+    out = tmp_path / "out.json"
+    assert run_main(monkeypatch, str(ics), "--sync", str(old), "-o", str(out)) == 0
+    assert all(e["title"] != "停辦" for e in json.loads(out.read_text(encoding="utf-8"))["events"])
+    assert "上游已移除 ['2026-11-11-1 停辦']" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("old_events", "message"),
+    [
+        ([{"id": "d-1", "start": "d", "title": "沒標 manual"}], "d-1 沒有 UID"),
+        ([m.make_record("A", "d-1", "uid-a", "d", "d", "A"), m.make_record("A", "d-2", "uid-a", "d", "d", "A")], "uid-a#0 重複"),
+        ([m.make_record("A", "e-1", "uid-a", "e", "e", "A結束", auto=True, _src="d-9")], "e-1 找不到來源事件 d-9"),
+    ],
+)
+def test_sync_aborts_when_an_old_event_has_no_identity(tmp_path: Path, old_events: list[dict], message: str) -> None:
+    with pytest.raises(SystemExit, match=message):
+        m.sync_manual([], write_old(tmp_path, old_events))
+
+
+def test_a_manual_event_moves_off_an_id_the_upstream_now_uses(tmp_path: Path) -> None:
+    old = write_old(tmp_path, [{"id": "d-1", "start": "d", "title": "人工", "manual": True}])
+    events = [m.make_record("A", "d-1", "uid-a", "d", "d", "A")]
+    m.sync_manual(events, old)
+    assert [(e["id"], e["title"]) for e in events] == [("d-1", "A"), ("d-2", "人工")]
