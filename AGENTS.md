@@ -45,7 +45,8 @@
 ## 行事曆
 
 - 管線見 `.claude/skills/calendar-sync`，規則真相源為 `scripts/parse_ics.py` 的 docstring
-- 正本 `docs/calendar/parsed/{學年}.json`，副本 `src/data/calendar-{113,114,115}.json`，三份同步
+- 正本 `docs/calendar/parsed/{學年}.json`，`Calendar.astro` 直接讀取最新三個學年，不另存副本
+- 用語（正本、事件身分、自動複製事件、人工新增事件）見 `GLOSSARY.md`
 - 須顯示 `meta.parsedAt`
 
 ## 銘謝頁（`/thanks/`）

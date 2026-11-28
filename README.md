@@ -92,7 +92,7 @@ src/plugins/              自訂 Markdown serializer（directive → HTML）與�
 src/scripts/              client script，掛 astro:page-load
 src/styles/               tokens / global / markdown / article
 src/lib/                  depts（系別清單）、contributors（build 時抓 GitHub）
-src/data/                 calendar-113~115.json、credits.json
+src/data/                 credits.json
 public/icons/             SVG 圖示，以 CSS mask 上色
 public/images/<slug>/     文章圖片，一律自託管
 scripts/parse_ics.py      行事曆 ics 轉 JSON
