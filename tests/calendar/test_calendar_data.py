@@ -5,6 +5,8 @@ from urllib.parse import urlparse
 
 import pytest
 
+import parse_ics
+
 ROOT = Path(__file__).resolve().parents[2]
 PARSED = sorted((ROOT / "docs/calendar/parsed").glob("*.json"))
 ISO = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -21,6 +23,8 @@ def test_parsed_calendar_is_well_formed(path: Path) -> None:
     events = doc["events"]
     by_id = {e["id"]: e for e in events}
     assert len(by_id) == len(events), "event ids must be unique"
+    # a hand edit that breaks identities would only surface at the next sync
+    assert len(parse_ics.identities(events, "正本")) == sum(not e.get("manual") for e in events)
 
     for e in events:
         assert ISO.match(e["start"]) and ISO.match(e["end"]), e["id"]
