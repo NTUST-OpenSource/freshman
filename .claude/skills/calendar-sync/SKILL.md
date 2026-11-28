@@ -30,8 +30,9 @@ python3 scripts/parse_ics.py <輸入.ics> -o docs/calendar/parsed/116.json
 
 ## 欄位語義（人工欄位絕不可被機器覆蓋）
 
-- 機器欄位：`_titleRaw`（置頂、除錯追溯用）、`id`、`uid`、`start`、`end`、`title`、`dates`、`splitIndex`、`exceptions`、`auto`（自動複製的結束事件）、`_src`（auto 事件的來源 id）、`manual`（人工新增事件，須人工標上 `true`）
+- 機器欄位：`_titleRaw`（置頂、除錯追溯用）、`id`、`uid`、`start`、`end`、`title`、`dates`、`splitIndex`、`exceptions`、`auto`（自動複製事件）、`_src`（auto 事件的來源 id）
 - 人工欄位：`titleDisplay`、`note`、`link`（陣列）
+- 人工標記：`manual: true`（人工新增事件，沒標就會在 sync 時被當成上游已刪除）
 - `--sync` 保留人工欄位與人工標題；`titleDisplay` 等同 `title` 視為自動對齊（會隨新 title 更新），不同者視為人工指定
 - `--sync` 以事件身分比對新舊事件，不比 `id`：一般事件為 `uid#splitIndex`，auto 事件為來源事件身分加 `#end`；同日增刪事件不影響比對
 - 舊檔中上游已不存在、又沒標 `manual: true` 的事件一律移除，stderr 會列出「上游已移除」清單
@@ -43,7 +44,7 @@ python3 scripts/parse_ics.py <輸入.ics> -o docs/calendar/parsed/116.json
 2. 殘留掃描：全部 title 不得含「N.」「N．」編號殘留、內部「。」、半形標點、全形英數
 3. 例外對帳：`exceptions` 應為 0；若非 0，逐筆判斷是新型態（回報使用者訂規則）還是規則失效
 4. pair 一致性：每個 `auto` 事件 title == 其 `_src` 事件 title 的「開始→結束」替換
-5. sync 統計合理性：titleKept 數量異常暴增代表舊檔被誤判為人工編輯；「上游已移除」逐筆對照新 ics，確認是校方真的刪除，而不是 UID 變了（UID 變動會讓人工欄位遺失，要從舊檔補回）；腳本因缺 UID 或身分重複而中止時，人工處理後再跑
+5. sync 統計合理性：titleKept 數量異常暴增代表舊檔被誤判為人工編輯；「上游已移除」逐筆對照新 ics，確認是校方真的刪除，而不是 UID 變了（UID 變動會讓人工欄位遺失，要從舊檔補回）；腳本因缺 UID、auto 事件找不到來源事件或身分重複而中止時，人工處理後再跑；「原文變動」清單逐筆確認人工欄位仍貼在對的事項上
 6. 抽樣 3 筆對照原始 ics 的 SUMMARY 行，確認拆分與日期無誤
 7. 亂碼檢查：來源含 big5 內嵌 HTML，確認中文欄位無 mojibake
 8. 超界事件：start 超出 `calendarStart`~`calendarEnd` 者列出（如 115 的「暑假結束」2027-09-03，屬正常，UI 依範圍截斷）
