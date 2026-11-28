@@ -11,15 +11,19 @@ interface CalEvent {
 }
 
 interface Calendar {
-  meta: { academicYear: number; calendarStart: string; calendarEnd: string; parsedAt: string };
+  meta: { calendarStart: string; calendarEnd: string; parsedAt: string };
   events: CalEvent[];
 }
 
-const calendars = Object.values(
+// the file name is the academic year; other JSON in the folder, such as drafts, is ignored
+const calendars = Object.entries(
   import.meta.glob<Calendar>('../../docs/calendar/parsed/*.json', { eager: true, import: 'default' }),
 )
-  .sort((a, b) => a.meta.academicYear - b.meta.academicYear)
+  .map(([path, calendar]) => ({ year: Number(path.match(/\/(\d+)\.json$/)?.[1]), ...calendar }))
+  .filter((c) => Number.isInteger(c.year))
+  .sort((a, b) => a.year - b.year)
   .slice(-3);
+if (!calendars.length) throw new Error('docs/calendar/parsed/ has no {academic year}.json');
 const events = calendars.flatMap((c) => c.events);
 
 // 依日分組（跨日展開至每天）；同日同名去重——相鄰學年檔會重複收錄交界事件
@@ -68,7 +72,7 @@ function monthCells(y: number, m: number): (number | null)[] {
 
 const updatedLines = calendars
   .map((c) => ({
-    year: c.meta.academicYear,
+    year: c.year,
     text: new Date(c.meta.parsedAt).toLocaleDateString('zh-TW', {
       year: 'numeric',
       month: 'long',
@@ -76,7 +80,7 @@ const updatedLines = calendars
       timeZone: 'Asia/Taipei', // build 機（CI 為 UTC）時區不可影響顯示日期
     }),
   }))
-  .sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
+  .sort((a, b) => b.year - a.year);
 ---
 
 <aside class="cal" id="cal" aria-label="行事曆">
