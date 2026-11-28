@@ -74,6 +74,19 @@ describe('rehypePost', () => {
     );
   });
 
+  test('an image inside a task item is still lazy and sized', async () => {
+    const html = await render('- [ ] 看 ![a](/images/tools/calendar-maker.webp)');
+    expect(html).toMatch(/<label><input[^>]*> 看 <img src="\/images\/tools\/calendar-maker.webp" alt="a" loading="lazy" decoding="async" width="\d+" height="\d+"><\/label>/);
+  });
+
+  test.each([
+    ['a code block', '- [ ] 甲\n  ```\n  x\n  ```', 'pre'],
+    ['a quote', '- [ ] 甲\n  > 乙', 'blockquote'],
+  ])('the label stops before %s that follows the item text', async (_, md, block) => {
+    const html = await render(md);
+    expect(html).toContain(`<label><input type="checkbox" disabled> 甲</label><${block}`);
+  });
+
   test('a task item checkbox is labelled by its own text', async () => {
     expect(await render('- [x] 甲 **乙**\n- [ ] 丙\n  - 丁')).toBe(
       '<ul class="contains-task-list"><li class="task-list-item"><label><input type="checkbox" checked disabled> 甲 <strong>乙</strong></label></li><li class="task-list-item"><label><input type="checkbox" disabled> 丙</label><ul><li>丁</li></ul></li></ul>',

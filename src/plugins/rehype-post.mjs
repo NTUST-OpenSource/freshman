@@ -4,6 +4,11 @@ import { visit } from 'unist-util-visit';
 
 const sizeCache = new Map();
 
+// a label may hold only phrasing content, so a task item's label ends at the first other element
+const PHRASING = new Set(
+  'a abbr b bdi bdo br cite code data del dfn em i img input ins kbd mark q s samp small span strong sub sup time u var wbr'.split(' '),
+);
+
 /**
  * 讀 public/ 下圖片的實際尺寸，供 <img width height> 使用（避免載入時版面位移）。
  * ponytail: 只解 webp／png 檔頭（本站content圖片就這兩種），其他格式回 null 不標尺寸，不擋 build。
@@ -57,11 +62,11 @@ export function rehypePost() {
       }
 
       // GFM task items render a bare checkbox; the label gives it the item text as its name
-      if (node.tagName === 'input' && node.properties?.type === 'checkbox') {
-        const end = parent.children.findIndex((c, i) => i > index && c.type === 'element' && /^(ul|ol|p|div)$/.test(c.tagName));
+      if (node.tagName === 'input' && node.properties?.type === 'checkbox' && parent.tagName !== 'label') {
+        const end = parent.children.findIndex((c, i) => i > index && c.type === 'element' && !PHRASING.has(c.tagName));
         const inline = parent.children.slice(index, end === -1 ? undefined : end);
         parent.children.splice(index, inline.length, { type: 'element', tagName: 'label', properties: {}, children: inline });
-        return;
+        return index; // revisit the label so the images inside it are processed
       }
 
       // 表格 → 包一層橫向捲動容器（手機不爆版）；只跳過已包裝者，dept/tabs 等 div 容器內仍要包
