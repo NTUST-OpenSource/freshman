@@ -1,0 +1,6 @@
+# Markdown content and docs keep their hand formatting
+*.md
+docs/
+public/
+package-lock.json
+.venv/
