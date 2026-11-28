@@ -378,6 +378,15 @@ html.is-leaving .site-footer {
   translate: 0 0;
 }
 
+/* leaving display: none gives no before-change style, so the fade needs a starting one */
+@starting-style {
+  .dept-hint--show {
+    opacity: 0;
+    scale: 0.94;
+    translate: 0 -6px;
+  }
+}
+
 .dept-hint::before {
   content: '';
   position: absolute;
