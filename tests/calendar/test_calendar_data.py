@@ -36,6 +36,7 @@ def test_parsed_calendar_is_well_formed(path: Path) -> None:
             assert e["title"] == by_id[e["_src"]]["title"].replace("開始", "結束"), e["id"]
 
     meta = doc["meta"]
+    assert path.stem == str(meta["academicYear"]), "the site reads the year from the file name"
     assert meta["eventCount"] == len(events)
     assert meta["autoCount"] == sum(1 for e in events if e.get("auto"))
     assert meta["exceptionCount"] == sum(1 for e in events if e.get("exceptions"))

@@ -317,9 +317,13 @@ def parse_ics(raw: str) -> tuple[dict, list[dict]]:
 
 def read_edited(path: Path) -> list[dict]:
     try:
-        return json.loads(path.read_text(encoding="utf-8")).get("events", [])
+        events = json.loads(path.read_text(encoding="utf-8")).get("events", [])
     except json.JSONDecodeError as err:
         raise SystemExit(f"[sync] {path} 第 {err.lineno} 行第 {err.colno} 欄：{err.msg}，修正後再 sync") from None
+    for e in events:
+        if not e.get("id") or not e.get("start"):
+            raise SystemExit(f"[sync] 舊檔：事件「{e.get('title', '')}」缺少 id 或 start，補上後再 sync")
+    return events
 
 
 def identities(events: list[dict], side: str) -> dict[str, dict]:
@@ -392,8 +396,6 @@ def sync_manual(events: list[dict], edited_path: Path) -> dict:
     by_day_title = {(e["start"], e["title"]): e for e in events}
     taken = {e["id"] for e in events}
     for o in (e for e in old if e.get("manual")):
-        if not o.get("id") or not o.get("start"):
-            raise SystemExit(f"[sync] 舊檔的人工新增事件「{o.get('title', '')}」缺少 id 或 start，補上後再 sync")
         title = normalize_width((o.get("title") or "").rstrip("。.")).strip()
         twin = by_day_title.get((o.get("start"), title))
         if twin:

@@ -328,6 +328,7 @@ def test_an_upstream_problem_is_reported_as_one(tmp_path: Path, events: list[dic
         m.sync_manual(events, write_old(tmp_path, []))
 
 
-def test_a_manual_event_without_a_start_stops_the_sync(tmp_path: Path) -> None:
+@pytest.mark.parametrize("event", [{"id": "d-1"}, {"start": "d"}])
+def test_an_old_event_without_id_or_start_stops_the_sync(tmp_path: Path, event: dict) -> None:
     with pytest.raises(SystemExit, match="「人工」缺少 id 或 start"):
-        m.sync_manual([], write_old(tmp_path, [{"id": "d-1", "title": "人工", "manual": True}]))
+        m.sync_manual([], write_old(tmp_path, [{**event, "title": "人工", "manual": True}]))
