@@ -34,6 +34,8 @@ async function settle(page: Page) {
 }
 
 test.beforeEach(async ({ page }) => {
+  // the display window and the next event move with the date
+  await page.clock.setFixedTime(new Date('2026-11-29T04:00:00Z'));
   await page.goto('/');
   await settle(page);
 });

@@ -14,7 +14,6 @@ test.describe('department picker', () => {
     await expect(page.locator('#dept-menu')).toBeHidden();
     await expect(page.locator(deptBlock)).toBeVisible();
 
-    await page.locator('.site-header').evaluate((el) => ((el as HTMLElement & { mark?: true }).mark = true));
     await page.goto('/article/start/');
     await page.locator('main a[href="/article/course-select/"]').first().click();
     await expect(page).toHaveURL(/\/article\/course-select\/$/);

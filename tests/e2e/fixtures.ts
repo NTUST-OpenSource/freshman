@@ -8,7 +8,22 @@ export const PAGES = fs
   .map((file) => `/${file.split(path.sep).join('/').replace(/index\.html$/, '')}`)
   .sort();
 
-export const test = base.extend<{ consoleErrors: string[] }>({
+const PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+  'base64',
+);
+
+export const test = base.extend<{ externalImages: void; consoleErrors: string[] }>({
+  // a renamed avatar or a network blip would log a load error and fail an unrelated test
+  externalImages: [
+    async ({ context }, use) => {
+      await context.route(/^https:\/\/(i\.ytimg\.com|avatars\.githubusercontent\.com)\//, (route) =>
+        route.fulfill({ contentType: 'image/png', body: PIXEL }),
+      );
+      await use();
+    },
+    { auto: true },
+  ],
   consoleErrors: [
     async ({ page }, use) => {
       const errors: string[] = [];
