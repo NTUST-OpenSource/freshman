@@ -1,5 +1,4 @@
 // @ts-check
-import fs from 'node:fs';
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { unified } from '@astrojs/markdown-remark';
@@ -7,25 +6,12 @@ import remarkDirective from 'remark-directive';
 import rehypeSlug from 'rehype-slug';
 import rehypeExternalLinks from 'rehype-external-links';
 import { transformerMetaHighlight } from '@shikijs/transformers';
+import { readArticleMeta } from './src/lib/articles.mjs';
 import { remarkCustom } from './src/plugins/remark-custom.mjs';
 import { rehypePost } from './src/plugins/rehype-post.mjs';
 
 // 文章 frontmatter 的 updated/noindex 供 sitemap 使用（config 階段讀不到 content collection）
-const articleMeta = Object.fromEntries(
-  fs
-    .readdirSync('./src/content/articles')
-    .filter((f) => f.endsWith('.md'))
-    .map((f) => {
-      const fm = fs.readFileSync(`./src/content/articles/${f}`, 'utf8').split(/^---$/m)[1] ?? '';
-      return [
-        fm.match(/^slug:\s*["']?([\w-]+)/m)?.[1] ?? f.replace(/\.md$/, ''),
-        {
-          updated: fm.match(/^updated:\s*(\S+)/m)?.[1],
-          noindex: /^noindex:\s*true\b/m.test(fm),
-        },
-      ];
-    }),
-);
+const articleMeta = Object.fromEntries(readArticleMeta().map((a) => [a.slug, a]));
 /** @param {string} url */
 const articleSlugOf = (url) => url.match(/\/article\/([^/]+)\//)?.[1];
 

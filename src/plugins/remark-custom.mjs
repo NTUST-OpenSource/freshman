@@ -1,11 +1,7 @@
 // 臺科懶人包自訂 Markdown 語法 → HTML 映射（規格見 docs/spec/SPEC.md）
-import fs from 'node:fs';
 import { visit } from 'unist-util-visit';
+import { readArticleMeta } from '../lib/articles.mjs';
 import { DEPTS } from '../lib/depts.mjs';
-
-// 以本檔位置定位（cwd 無關）；wikilink 驗證＝frontmatter slug 且排除 draft，
-// 與路由（[slug].astro 的 getStaticPaths）同一套規則，不快取以免 dev 新增文章後誤報
-const ARTICLES_DIR = new URL('../content/articles/', import.meta.url);
 
 const CALLOUT_TYPES = {
   info: '補充',
@@ -34,16 +30,10 @@ function takeLabel(node) {
   return null;
 }
 
+// same rule as the routes: drafts have no page, so linking to one is a dead link;
+// not cached so an article added during dev resolves without a restart
 function articleSlugs() {
-  const slugs = new Set();
-  for (const f of fs.readdirSync(ARTICLES_DIR)) {
-    if (!f.endsWith('.md')) continue;
-    const fm = fs.readFileSync(new URL(f, ARTICLES_DIR), 'utf8').split(/^---$/m)[1] ?? '';
-    if (/^draft:\s*true\b/m.test(fm)) continue; // prod 不出該頁，連向它就是死鏈
-    const m = fm.match(/^slug:\s*["']?([\w-]+)/m);
-    if (m) slugs.add(m[1]);
-  }
-  return slugs;
+  return new Set(readArticleMeta().filter((a) => !a.draft).map((a) => a.slug));
 }
 
 export function remarkCustom() {
