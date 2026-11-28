@@ -112,7 +112,9 @@ export function initDeptHint() {
     { signal },
   );
 
+  // the signal does not cancel timers, and the hint can be dismissed before it shows
   setTimeout(() => {
+    if (signal.aborted) return;
     hint.hidden = false;
     hint.getBoundingClientRect(); // the fade needs one style pass with the hint shown but not yet --show
     hint.classList.add('dept-hint--show');
