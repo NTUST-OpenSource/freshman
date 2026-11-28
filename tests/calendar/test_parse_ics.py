@@ -255,7 +255,8 @@ def test_sync_ignores_an_old_title_when_the_split_changed(tmp_path: Path) -> Non
     old = tmp_path / "old.json"
     old.write_text(json.dumps({"events": [{**rec, "_titleRaw": "舊拆法", "title": "舊標題"}]}), encoding="utf-8")
     events = [rec]
-    assert m.sync_manual(events, old)["titleKept"] == 0
+    stats = m.sync_manual(events, old)
+    assert stats["titleKept"] == 0 and stats["rawChanged"] == ["d-1"]
     assert events[0]["title"] == "新標題"
 
 
@@ -306,3 +307,27 @@ def test_a_manual_event_moves_off_an_id_the_upstream_now_uses(tmp_path: Path) ->
     events = [m.make_record("A", "d-1", "uid-a", "d", "d", "A")]
     m.sync_manual(events, old)
     assert [(e["id"], e["title"]) for e in events] == [("d-1", "A"), ("d-2", "人工")]
+
+
+def test_removed_events_are_listed_when_the_json_goes_to_stdout(ics: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    old = write_old(tmp_path, [m.make_record("停辦", "2026-11-11-1", "uid-gone", "2026-11-11", "2026-11-11", "停辦")])
+    assert run_main(monkeypatch, str(ics), "--sync", str(old)) == 0
+    out, err = capsys.readouterr()
+    assert "停辦" not in out and "上游已移除 ['2026-11-11-1 停辦']" in err
+
+
+@pytest.mark.parametrize(
+    ("events", "message"),
+    [
+        ([m.make_record("A", "d-1", "", "d", "d", "A")], "新 ics：事件 d-1 沒有 UID，ics 缺 UID"),
+        ([m.make_record("A", "d-1", "u", "d", "d", "A"), m.make_record("A", "d-2", "u", "d", "d", "A")], "RECURRENCE-ID"),
+    ],
+)
+def test_an_upstream_problem_is_reported_as_one(tmp_path: Path, events: list[dict], message: str) -> None:
+    with pytest.raises(SystemExit, match=message):
+        m.sync_manual(events, write_old(tmp_path, []))
+
+
+def test_a_manual_event_without_a_start_stops_the_sync(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit, match="「人工」缺少 id 或 start"):
+        m.sync_manual([], write_old(tmp_path, [{"id": "d-1", "title": "人工", "manual": True}]))

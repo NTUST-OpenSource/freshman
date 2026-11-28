@@ -6,8 +6,9 @@
 
 欄位：
     機器欄位 — _titleRaw（置頂、請勿編輯）/ id / uid / start / end / title /
-               dates / splitIndex / exceptions / auto / manual
-    人工欄位 — titleDisplay / note / link（--sync 時以 id 為鍵保留）
+               dates / splitIndex / exceptions / auto / _src
+    人工欄位 — titleDisplay / note / link（--sync 時依事件身分保留）
+    人工標記 — manual（人工新增事件，--sync 只保留有此標記者）
 
 處理規則：
     1. 多事項標題自動拆分（splitIndex 標記）：先依「1.xxx 2.yyy」編號，
@@ -30,7 +31,8 @@
     9. --sync：以事件身分比對新舊事件，人工欄位保留、人工改過的 title 沿用。
        事件身分：一般事件為「uid#splitIndex」，auto 事件為其來源事件的身分
        加「#end」；id 是同日流水號，同日增刪事件就會位移，不拿來比對。
-       舊事件缺 UID、找不到來源事件或身分重複即中止不寫檔，交人工處理。
+       任一側事件缺 UID、找不到來源事件或身分重複即中止不寫檔，交人工處理；
+       配對上但原文（_titleRaw）變了的事件列於 stderr，人工欄位請再確認。
        舊檔中上游已不存在的事件一律移除並列於 stderr；只有標了 manual: true
        的人工新增事件會保留，與新生成事件同日同名者併入該事件，
        id 已被新生成事件占用者改用當日下一個空號。
@@ -320,8 +322,9 @@ def read_edited(path: Path) -> list[dict]:
         raise SystemExit(f"[sync] {path} 第 {err.lineno} 行第 {err.colno} 欄：{err.msg}，修正後再 sync") from None
 
 
-def identities(events: list[dict]) -> dict[str, dict]:
-    """事件身分 → 事件；人工新增事件沒有上游身分，不列入。"""
+def identities(events: list[dict], side: str) -> dict[str, dict]:
+    """Map each event's identity to the event; manual events have none and are skipped."""
+    upstream = side == "新 ics"
     by_id = {e["id"]: e for e in events}
     keyed: dict[str, dict] = {}
     for e in events:
@@ -329,12 +332,14 @@ def identities(events: list[dict]) -> dict[str, dict]:
             continue
         base = by_id.get(e.get("_src", "")) if e.get("auto") else e
         if base is None:
-            raise SystemExit(f"[sync] auto 事件 {e['id']} 找不到來源事件 {e.get('_src')}，請人工處理")
+            raise SystemExit(f"[sync] {side}：auto 事件 {e['id']} 找不到來源事件 {e.get('_src')}，請人工處理")
         if not base.get("uid"):
-            raise SystemExit(f"[sync] 事件 {e['id']} 沒有 UID，人工新增的事件請標上 manual: true")
+            hint = "ics 缺 UID，無法比對，請人工處理" if upstream else "人工新增的事件請標上 manual: true"
+            raise SystemExit(f"[sync] {side}：事件 {e['id']} 沒有 UID，{hint}")
         key = f"{base['uid']}#{base.get('splitIndex', 0)}" + ("#end" if e.get("auto") else "")
         if key in keyed:
-            raise SystemExit(f"[sync] 事件身分 {key} 重複（{keyed[key]['id']}、{e['id']}），請人工處理")
+            hint = "ics 可能有同 UID 的多筆事件（如 RECURRENCE-ID），" if upstream else ""
+            raise SystemExit(f"[sync] {side}：事件身分 {key} 重複（{keyed[key]['id']}、{e['id']}），{hint}請人工處理")
         keyed[key] = e
     return keyed
 
@@ -358,6 +363,7 @@ def keep_manual_title(rec: dict, o: dict, stats: dict) -> None:
     old_raw = o.get("_titleRaw", o.get("titleRaw", ""))
     # 舊檔 _titleRaw 與新生成不同代表拆分方式改變，舊 title 不視為人工編輯
     if old_raw and old_raw != rec["_titleRaw"]:
+        stats["rawChanged"].append(rec["id"])
         return
     if old_title and normalize_title(old_title) != rec["title"] and old_title != old_raw:
         rec["title"] = normalize_width(old_title.rstrip("。.")).strip()
@@ -371,10 +377,10 @@ def keep_manual_title(rec: dict, o: dict, stats: dict) -> None:
 def sync_manual(events: list[dict], edited_path: Path) -> dict:
     """把舊版（人工編輯過）檔案的人工欄位與人工新增事件併入新生成結果。"""
     old = read_edited(edited_path)
-    old_by_key = identities(old)
-    stats = {"matched": 0, "titleKept": 0, "manualKept": [], "merged": [], "removed": []}
+    old_by_key = identities(old, "舊檔")
+    stats = {"matched": 0, "titleKept": 0, "manualKept": [], "merged": [], "removed": [], "rawChanged": []}
 
-    for key, rec in identities(events).items():
+    for key, rec in identities(events, "新 ics").items():
         o = old_by_key.pop(key, None)
         if o is None:
             continue
@@ -386,6 +392,8 @@ def sync_manual(events: list[dict], edited_path: Path) -> dict:
     by_day_title = {(e["start"], e["title"]): e for e in events}
     taken = {e["id"] for e in events}
     for o in (e for e in old if e.get("manual")):
+        if not o.get("id") or not o.get("start"):
+            raise SystemExit(f"[sync] 舊檔的人工新增事件「{o.get('title', '')}」缺少 id 或 start，補上後再 sync")
         title = normalize_width((o.get("title") or "").rstrip("。.")).strip()
         twin = by_day_title.get((o.get("start"), title))
         if twin:
@@ -468,23 +476,26 @@ def main() -> int:
     doc = {"meta": meta, "events": events}
     text = json.dumps(doc, ensure_ascii=False, indent=2) + "\n"
 
+    msg = (
+        f"{meta['eventCount']} 筆事件（原始 {meta['rawEventCount']} 筆，"
+        f"自動複製 {meta['autoCount']} 筆，例外 {meta['exceptionCount']} 筆）"
+        + (f"→ {args.output}" if args.output else "")
+    )
+    if sync_stats:
+        msg += (
+            f"\n  sync：對上 {sync_stats['matched']} 筆、人工標題沿用 {sync_stats['titleKept']} 筆"
+            + (f"、與自動複製合併 {sync_stats['merged']}" if sync_stats["merged"] else "")
+            + (f"、人工新增事件保留 {sync_stats['manualKept']}" if sync_stats["manualKept"] else "")
+            + (f"\n  上游已移除 {sync_stats['removed']}" if sync_stats["removed"] else "")
+            + (f"\n  原文變動、人工欄位請確認 {sync_stats['rawChanged']}" if sync_stats["rawChanged"] else "")
+        )
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(text, encoding="utf-8")
-        msg = (
-            f"{meta['eventCount']} 筆事件（原始 {meta['rawEventCount']} 筆，"
-            f"自動複製 {meta['autoCount']} 筆，例外 {meta['exceptionCount']} 筆）→ {args.output}"
-        )
-        if sync_stats:
-            msg += (
-                f"\n  sync：對上 {sync_stats['matched']} 筆、人工標題沿用 {sync_stats['titleKept']} 筆"
-                + (f"、與自動複製合併 {sync_stats['merged']}" if sync_stats["merged"] else "")
-                + (f"、人工新增事件保留 {sync_stats['manualKept']}" if sync_stats["manualKept"] else "")
-                + (f"\n  上游已移除 {sync_stats['removed']}" if sync_stats["removed"] else "")
-            )
-        print(msg, file=sys.stderr)
     else:
         print(text)
+    # stdout carries the JSON, so the summary, including removed events, always goes to stderr
+    print(msg, file=sys.stderr)
     return 0
 
 
