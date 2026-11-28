@@ -40,7 +40,7 @@
 
 - 清單 `src/lib/depts.mjs`，`all` 永遠第一；選擇存 `localStorage.dept`
 - `<html data-dept>` 由 head 內 inline script 於繪製前設定
-- `:::dept{for="csie"}` 渲染為 `data-dept-only`，新增系別要同步補 `src/styles/markdown.css` 的顯隱規則
+- `:::dept{for="csie"}` 渲染為 `data-dept-only`，顯隱規則由 `Base.astro` 依 `DEPTS` 產生
 
 ## 行事曆
 
