@@ -29,7 +29,7 @@ BASE = "dev"
 REVIEWER = "xinshoutw"
 GREPTILE = "greptile-apps"
 
-SCORE_RE = re.compile(r"confidence score[^0-9]*([0-9]+)\s*/\s*5", re.I)
+SCORE_RE = re.compile(r"confidence score[^0-9]*([0-9]+)\s*/\s*5", re.IGNORECASE)
 TAG_RE = re.compile(r"<[^>]*>")
 PR_URL_RE = re.compile(r"https://\S+/pull/(\d+)")
 
@@ -55,7 +55,7 @@ query($owner:String!,$name:String!,$pr:Int!,$cursor:String){
 
 
 def run(cmd: list[str]) -> str:
-    done = subprocess.run(cmd, capture_output=True, text=True)
+    done = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if done.returncode != 0:
         raise RuntimeError(done.stderr.strip() or f"{cmd[0]} failed")
     return done.stdout.strip()
@@ -64,7 +64,7 @@ def run(cmd: list[str]) -> str:
 def run_lenient(cmd: list[str]) -> str:
     # gh pr checks exits non-zero whenever a check is pending or failing, which is
     # exactly the state worth reading, so the exit code is ignored here.
-    return subprocess.run(cmd, capture_output=True, text=True).stdout.strip()
+    return subprocess.run(cmd, capture_output=True, text=True, check=False).stdout.strip()
 
 
 def gql(query: str, repo: str, pr: int, cursor: str | None = None) -> dict[str, Any]:
@@ -201,11 +201,11 @@ def cmd_threads(args: argparse.Namespace) -> int:
 
 
 def cmd_resolve(args: argparse.Namespace) -> int:
-    run(["gh", "api", "graphql", "-f", "query=mutation($t:ID!,$b:String!){"
-         "addPullRequestReviewThreadReply(input:{pullRequestReviewThreadId:$t,body:$b}){comment{url}}}",
+    run(["gh", "api", "graphql", "-f", ("query=mutation($t:ID!,$b:String!){"
+         "addPullRequestReviewThreadReply(input:{pullRequestReviewThreadId:$t,body:$b}){comment{url}}}"),
          "-f", f"t={args.thread}", "-f", f"b={args.reply}"])
-    run(["gh", "api", "graphql", "-f", "query=mutation($t:ID!){"
-         "resolveReviewThread(input:{threadId:$t}){thread{isResolved}}}",
+    run(["gh", "api", "graphql", "-f", ("query=mutation($t:ID!){"
+         "resolveReviewThread(input:{threadId:$t}){thread{isResolved}}}"),
          "-f", f"t={args.thread}"])
     print(f"replied and resolved {args.thread}")
     return 0

@@ -134,6 +134,7 @@ html.is-leaving .site-footer {
   opacity: 0;
 }
 
+/* stylelint-disable selector-no-unmatchable -- view transition pseudo-elements do match :only-child */
 ::view-transition-old(site-header):only-child {
   animation: vt-header-out 0.32s var(--ease) both;
 }
@@ -141,6 +142,7 @@ html.is-leaving .site-footer {
 ::view-transition-new(site-header):only-child {
   animation: vt-header-in 0.4s var(--ease) both;
 }
+/* stylelint-enable selector-no-unmatchable */
 
 @keyframes vt-header-out {
   to {
@@ -638,7 +640,7 @@ html.is-leaving .site-footer {
 }
 
 /* 未壓縮的頁首需要約 560px；斷點留在 640px 才有餘裕 */
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .site-header__inner {
     gap: 0.6rem;
   }
@@ -654,7 +656,7 @@ html.is-leaving .site-footer {
 }
 
 /* 窄螢幕：只留 logo 與導覽控制 */
-@media (max-width: 520px) {
+@media (width <= 520px) {
   .brand__text {
     position: absolute;
     width: 1px;
@@ -665,7 +667,7 @@ html.is-leaving .site-footer {
   }
 }
 
-@media (max-width: 360px) {
+@media (width <= 360px) {
   .icon-btn--github {
     display: none; /* 320px 只放得下漢堡、logo 與三個導覽控制 */
   }
@@ -701,7 +703,7 @@ main {
   align-items: center;
 }
 
-@media (min-width: 1100px) {
+@media (width >= 1100px) {
   .landing {
     grid-template-columns: minmax(0, 1fr) 25rem;
     gap: clamp(3rem, 6vw, 6rem);
@@ -1008,7 +1010,7 @@ main {
   gap: 3rem;
 }
 
-@media (min-width: 1100px) {
+@media (width >= 1100px) {
   .article-layout {
     grid-template-columns: minmax(0, 52rem) 11.5rem;
     justify-content: space-between;
@@ -1050,7 +1052,7 @@ main {
   display: none;
 }
 
-@media (min-width: 1100px) {
+@media (width >= 1100px) {
   .toc {
     display: block;
     position: sticky;

@@ -50,7 +50,7 @@ const starts = calendars.map((c) => c.meta.calendarStart).sort();
 const ends = calendars.map((c) => c.meta.calendarEnd).sort();
 const [sy, sm] = starts[0].split('-').map(Number);
 let [ey, em, ed] = ends[ends.length - 1].split('-').map(Number);
-if (ed > 1) em === 12 ? ((em = 1), ey++) : em++;
+if (ed > 1) [ey, em] = em === 12 ? [ey + 1, 1] : [ey, em + 1];
 const months: { y: number; m: number }[] = [];
 for (let y = sy, m = sm; y < ey || (y === ey && m < em); m === 12 ? ((m = 1), y++) : m++) {
   months.push({ y, m });

@@ -224,11 +224,11 @@ def parse_ics(raw: str) -> tuple[dict, list[dict]]:
     text = unfold(raw)
 
     def cal_prop(name: str) -> str:
-        m = re.search(rf"^{name}[;:]([^\r\n]*)", text, re.M)
+        m = re.search(rf"^{name}[;:]([^\r\n]*)", text, re.MULTILINE)
         return m.group(1).partition(":")[2] if m and ":" in m.group(1) else (m.group(1) if m else "")
 
     events = []
-    for block in re.findall(r"BEGIN:VEVENT(.*?)END:VEVENT", text, re.S):
+    for block in re.findall(r"BEGIN:VEVENT(.*?)END:VEVENT", text, re.DOTALL):
         props = parse_props(block)
         if "DTSTART" not in props or "SUMMARY" not in props:
             continue
@@ -244,8 +244,7 @@ def parse_ics(raw: str) -> tuple[dict, list[dict]]:
             end = parse_date(dtend) - timedelta(days=1) if "T" not in dtend else parse_date(dtend)
         else:
             end = start
-        if end < start:
-            end = start
+        end = max(end, start)
         events.append(
             {
                 "uid": props.get("UID", ""),
