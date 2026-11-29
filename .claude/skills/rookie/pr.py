@@ -69,8 +69,19 @@ def run_lenient(cmd: list[str]) -> str:
 
 def gql(query: str, repo: str, pr: int, cursor: str | None = None) -> dict[str, Any]:
     owner, _, name = repo.partition("/")
-    cmd = ["gh", "api", "graphql", "-f", f"query={query}", "-F", f"pr={pr}",
-           "-f", f"owner={owner}", "-f", f"name={name}"]
+    cmd = [
+        "gh",
+        "api",
+        "graphql",
+        "-f",
+        f"query={query}",
+        "-F",
+        f"pr={pr}",
+        "-f",
+        f"owner={owner}",
+        "-f",
+        f"name={name}",
+    ]
     if cursor is not None:
         cmd += ["-f", f"cursor={cursor}"]
     payload = json.loads(run(cmd))
@@ -141,10 +152,12 @@ def status(repo: str, pr: int) -> dict[str, Any]:
     # carrying the score must name this head too. Failing that pairing leaves the
     # score at none, which stalls rather than passing unreviewed work.
     dated = [
-        found for found in (
+        found
+        for found in (
             [score_of(r, "submittedAt", head) for r in state["reviews"]["nodes"]]
             + [score_of(c, "updatedAt", head) for c in state["comments"]["nodes"]]
-        ) if found
+        )
+        if found
     ]
     dated.sort()
     in_body = SCORE_RE.search(state.get("body") or "")
@@ -181,12 +194,13 @@ def cmd_status(args: argparse.Namespace) -> int:
 
 
 def cmd_trigger(args: argparse.Namespace) -> int:
-    raw = run_lenient(["gh", "pr", "checks", str(args.pr), "--repo", args.repo,
-                       "--json", "name,state"])
+    raw = run_lenient(["gh", "pr", "checks", str(args.pr), "--repo", args.repo, "--json", "name,state"])
     state = json.loads(raw) if raw.startswith("[") else []
-    running = [c["state"] for c in state
-               if "greptile" in c["name"].lower()
-               and c["state"].upper() in ("PENDING", "IN_PROGRESS", "QUEUED")]
+    running = [
+        c["state"]
+        for c in state
+        if "greptile" in c["name"].lower() and c["state"].upper() in ("PENDING", "IN_PROGRESS", "QUEUED")
+    ]
     if running:
         print(f"greptile already running: {running[0]}")
         return 0
@@ -201,12 +215,33 @@ def cmd_threads(args: argparse.Namespace) -> int:
 
 
 def cmd_resolve(args: argparse.Namespace) -> int:
-    run(["gh", "api", "graphql", "-f", ("query=mutation($t:ID!,$b:String!){"
-         "addPullRequestReviewThreadReply(input:{pullRequestReviewThreadId:$t,body:$b}){comment{url}}}"),
-         "-f", f"t={args.thread}", "-f", f"b={args.reply}"])
-    run(["gh", "api", "graphql", "-f", ("query=mutation($t:ID!){"
-         "resolveReviewThread(input:{threadId:$t}){thread{isResolved}}}"),
-         "-f", f"t={args.thread}"])
+    run(
+        [
+            "gh",
+            "api",
+            "graphql",
+            "-f",
+            (
+                "query=mutation($t:ID!,$b:String!){"
+                "addPullRequestReviewThreadReply(input:{pullRequestReviewThreadId:$t,body:$b}){comment{url}}}"
+            ),
+            "-f",
+            f"t={args.thread}",
+            "-f",
+            f"b={args.reply}",
+        ]
+    )
+    run(
+        [
+            "gh",
+            "api",
+            "graphql",
+            "-f",
+            ("query=mutation($t:ID!){resolveReviewThread(input:{threadId:$t}){thread{isResolved}}}"),
+            "-f",
+            f"t={args.thread}",
+        ]
+    )
     print(f"replied and resolved {args.thread}")
     return 0
 
@@ -228,8 +263,21 @@ def cmd_open(args: argparse.Namespace) -> int:
     run(["git", "push", "-u", "origin", branch])
 
     body = f"Closes #{args.issue}\n\n{args.body}" if args.issue else args.body
-    cmd = ["gh", "pr", "create", "--repo", args.repo, "--base", BASE,
-           "--head", branch, "--title", args.title, "--body", body]
+    cmd = [
+        "gh",
+        "pr",
+        "create",
+        "--repo",
+        args.repo,
+        "--base",
+        BASE,
+        "--head",
+        branch,
+        "--title",
+        args.title,
+        "--body",
+        body,
+    ]
     for label in args.label:
         cmd += ["--label", label]
     if request_review:
@@ -243,13 +291,19 @@ def cmd_open(args: argparse.Namespace) -> int:
     if not urls:
         raise RuntimeError("could not read the pull request number from gh output")
     number = urls[-1]
-    check = json.loads(run(["gh", "pr", "view", number, "--repo", args.repo, "--json",
-                            "baseRefName,labels,reviewRequests"]))
-    print(json.dumps({
-        "base": check["baseRefName"],
-        "labels": [x["name"] for x in check["labels"]],
-        "reviewers": [x.get("login") for x in check["reviewRequests"]],
-    }, ensure_ascii=False))
+    check = json.loads(
+        run(["gh", "pr", "view", number, "--repo", args.repo, "--json", "baseRefName,labels,reviewRequests"])
+    )
+    print(
+        json.dumps(
+            {
+                "base": check["baseRefName"],
+                "labels": [x["name"] for x in check["labels"]],
+                "reviewers": [x.get("login") for x in check["reviewRequests"]],
+            },
+            ensure_ascii=False,
+        )
+    )
     return 0
 
 

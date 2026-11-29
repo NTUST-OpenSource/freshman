@@ -19,7 +19,8 @@ for (const [file, html] of pages) {
     if (!body || /\ssrc=/.test(attrs) || /type="application\/(?:ld\+)?json"/.test(attrs)) continue;
     const hash = crypto.createHash('sha256').update(body).digest('base64');
     used.add(hash);
-    if (!allowed.has(hash)) problems.push(`${file}: inline script sha256-${hash} is missing from the CSP in public/_headers`);
+    if (!allowed.has(hash))
+      problems.push(`${file}: inline script sha256-${hash} is missing from the CSP in public/_headers`);
   }
 }
 for (const hash of allowed) {

@@ -301,7 +301,9 @@
 .spoiler::details-content {
   height: 0;
   overflow: clip;
-  transition: height 0.3s var(--ease), content-visibility 0.3s allow-discrete;
+  transition:
+    height 0.3s var(--ease),
+    content-visibility 0.3s allow-discrete;
 }
 
 .spoiler[open]::details-content {
@@ -520,7 +522,9 @@
   border: 1px solid var(--line);
   border-radius: var(--radius);
   text-decoration: none;
-  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+  transition:
+    border-color var(--dur) var(--ease),
+    background var(--dur) var(--ease);
 }
 
 .linkcard:hover {
@@ -751,8 +755,11 @@
   color: var(--ink-soft);
   cursor: pointer;
   opacity: 0;
-  transition: opacity var(--dur) var(--ease), color 0.35s var(--ease),
-    border-color 0.35s var(--ease), scale 0.35s var(--ease);
+  transition:
+    opacity var(--dur) var(--ease),
+    color 0.35s var(--ease),
+    border-color 0.35s var(--ease),
+    scale 0.35s var(--ease);
 }
 
 .code-copy__icon {

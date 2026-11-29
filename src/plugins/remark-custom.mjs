@@ -33,7 +33,11 @@ function takeLabel(node) {
 // drafts get no page in a production build, so linking to one is a dead link;
 // not cached so an article added during dev resolves without a restart
 function articleSlugs() {
-  return new Set(readArticleMeta().filter((a) => !a.draft).map((a) => a.slug));
+  return new Set(
+    readArticleMeta()
+      .filter((a) => !a.draft)
+      .map((a) => a.slug),
+  );
 }
 
 export function remarkCustom() {
@@ -44,7 +48,8 @@ export function remarkCustom() {
     // 連結文字內仍解析 ==mark==，僅 wikilink 保持字面（避免巢狀連結）
     const inLink = new WeakSet();
     // a card renders as a link too
-    const linkish = (n) => n.type === 'link' || n.type === 'linkReference' || (n.type === 'leafDirective' && n.name === 'card');
+    const linkish = (n) =>
+      n.type === 'link' || n.type === 'linkReference' || (n.type === 'leafDirective' && n.name === 'card');
     visit(tree, linkish, (link) => visit(link, 'text', (t) => void inLink.add(t)));
     visit(tree, 'text', (node, index, parent) => {
       if (!parent) return;
@@ -69,9 +74,7 @@ export function remarkCustom() {
       if (Object.hasOwn(CALLOUT_TYPES, type)) {
         const label = takeLabel(node);
         node.data = { hName: 'aside', hProperties: { className: ['callout', `callout--${type}`] } };
-        node.children.unshift(
-          el('p', { className: ['callout__title'] }, label ?? [text(CALLOUT_TYPES[type])]),
-        );
+        node.children.unshift(el('p', { className: ['callout__title'] }, label ?? [text(CALLOUT_TYPES[type])]));
       } else if (node.name === 'spoiler') {
         const label = takeLabel(node) ?? [text('點我展開')];
         node.data = {
@@ -137,7 +140,8 @@ export function remarkCustom() {
           external = true;
         } catch {
           // a site path must stay on this site after the browser drops tabs and newlines and reads //host or /\host
-          if (!href.startsWith('/') || URL.parse(href, 'https://site.invalid')?.host !== 'site.invalid') return unknown(node);
+          if (!href.startsWith('/') || URL.parse(href, 'https://site.invalid')?.host !== 'site.invalid')
+            return unknown(node);
         }
         const title = node.children.length ? [...node.children] : [text(domain || href)];
         const img = (attrs.img ?? '').trim();
@@ -155,9 +159,7 @@ export function remarkCustom() {
             ...(attrs.desc ? [el('span', { className: ['linkcard__desc'] }, [text(attrs.desc)])] : []),
             ...(domain ? [el('span', { className: ['linkcard__domain'] }, [text(domain)])] : []),
           ]),
-          ...(img
-            ? [el('img', { className: ['linkcard__img'], src: img, alt: '', loading: 'lazy' })]
-            : []),
+          ...(img ? [el('img', { className: ['linkcard__img'], src: img, alt: '', loading: 'lazy' })] : []),
         ];
       } else if (node.name === 'yt') {
         const id = attrs.id;
@@ -303,7 +305,11 @@ function splitInline(value, file, opts = { wikilink: true }) {
         parts.push({ type: 'link', url: `/article/${slug}/`, children });
       }
     } else {
-      parts.push({ type: 'emphasis', data: { hName: 'mark' }, children: splitInline(m[3], file, opts) ?? [text(m[3])] });
+      parts.push({
+        type: 'emphasis',
+        data: { hName: 'mark' },
+        children: splitInline(m[3], file, opts) ?? [text(m[3])],
+      });
     }
     last = m.index + m[0].length;
   }

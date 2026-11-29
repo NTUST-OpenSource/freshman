@@ -6,7 +6,9 @@ const sizeCache = new Map();
 
 // a label may hold only phrasing content, so a task item's label ends at the first other element
 const PHRASING = new Set(
-  'a abbr b bdi bdo br cite code data del dfn em i img input ins kbd mark q s samp small span strong sub sup time u var wbr'.split(' '),
+  'a abbr b bdi bdo br cite code data del dfn em i img input ins kbd mark q s samp small span strong sub sup time u var wbr'.split(
+    ' ',
+  ),
 );
 
 /**
@@ -65,7 +67,12 @@ export function rehypePost() {
       if (node.tagName === 'input' && node.properties?.type === 'checkbox' && parent.tagName !== 'label') {
         const end = parent.children.findIndex((c, i) => i > index && c.type === 'element' && !PHRASING.has(c.tagName));
         const inline = parent.children.slice(index, end === -1 ? undefined : end);
-        parent.children.splice(index, inline.length, { type: 'element', tagName: 'label', properties: {}, children: inline });
+        parent.children.splice(index, inline.length, {
+          type: 'element',
+          tagName: 'label',
+          properties: {},
+          children: inline,
+        });
         return index; // revisit the label so the images inside it are processed
       }
 

@@ -2,7 +2,7 @@ name: Links
 
 on:
   schedule:
-    - cron: "0 20 * * 0" # Monday 04:00 Asia/Taipei
+    - cron: '0 20 * * 0' # Monday 04:00 Asia/Taipei
   workflow_dispatch:
 
 permissions:

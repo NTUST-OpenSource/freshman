@@ -203,7 +203,9 @@ describe('inline directives', () => {
   });
 
   test('an unknown text directive is restored as written', async () => {
-    expect(await render('比例 3:2 與 a:b[c]{d="e" f}')).toBe('<p>比例 3<span>:2</span> 與 a<span>:b[c]{d="e" f}</span></p>');
+    expect(await render('比例 3:2 與 a:b[c]{d="e" f}')).toBe(
+      '<p>比例 3<span>:2</span> 與 a<span>:b[c]{d="e" f}</span></p>',
+    );
   });
 });
 
@@ -218,7 +220,9 @@ describe('unknown directives', () => {
   });
 
   test('fail the production build', async () => {
-    await expect(renderInProduction(':::nope\nx\n:::')).rejects.toThrow('[directive] 未定義語法 :::nope（於 /fixture.md）');
+    await expect(renderInProduction(':::nope\nx\n:::')).rejects.toThrow(
+      '[directive] 未定義語法 :::nope（於 /fixture.md）',
+    );
   });
 });
 

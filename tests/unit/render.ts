@@ -1,9 +1,11 @@
 import { createMarkdownProcessor } from '@astrojs/markdown-remark';
 import config from '../../astro.config.mjs';
 
-const { remarkPlugins, rehypePlugins } = (config.markdown!.processor as {
-  options: { remarkPlugins: never[]; rehypePlugins: never[] };
-}).options;
+const { remarkPlugins, rehypePlugins } = (
+  config.markdown!.processor as {
+    options: { remarkPlugins: never[]; rehypePlugins: never[] };
+  }
+).options;
 
 const processor = await createMarkdownProcessor({ remarkPlugins, rehypePlugins, syntaxHighlight: false });
 

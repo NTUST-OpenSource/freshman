@@ -210,8 +210,11 @@ html.is-leaving .site-footer {
   color: var(--ink);
   text-decoration: none;
   cursor: pointer;
-  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease),
-    color var(--dur) var(--ease), scale var(--dur) var(--ease);
+  transition:
+    background var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
+    color var(--dur) var(--ease),
+    scale var(--dur) var(--ease);
 }
 
 /* :hover stops resolving mid view transition; the script mirrors it as .vt-hover */
@@ -286,8 +289,11 @@ html.is-leaving .site-footer {
   border: 1px solid var(--line);
   border-radius: 99px;
   padding: 0.32rem 0.95rem;
-  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease),
-    color var(--dur) var(--ease), scale var(--dur) var(--ease);
+  transition:
+    border-color var(--dur) var(--ease),
+    background var(--dur) var(--ease),
+    color var(--dur) var(--ease),
+    scale var(--dur) var(--ease);
 }
 
 /* :hover stops resolving mid view transition; the script mirrors it as .vt-hover */
@@ -321,7 +327,9 @@ html.is-leaving .site-footer {
   border-radius: 99px;
   padding: 0.32rem 0.9rem;
   cursor: pointer;
-  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+  transition:
+    border-color var(--dur) var(--ease),
+    background var(--dur) var(--ease);
 }
 
 .dept-picker__btn:hover,
@@ -366,7 +374,9 @@ html.is-leaving .site-footer {
   scale: 0.94;
   translate: 0 -6px;
   transform-origin: top right;
-  transition: opacity var(--dur) var(--ease), scale var(--dur) var(--ease),
+  transition:
+    opacity var(--dur) var(--ease),
+    scale var(--dur) var(--ease),
     translate var(--dur) var(--ease);
 }
 
@@ -436,7 +446,9 @@ html.is-leaving .site-footer {
   scale: 0.94;
   translate: 0 -4px;
   transform-origin: top right;
-  transition: opacity var(--dur) var(--ease), scale var(--dur) var(--ease),
+  transition:
+    opacity var(--dur) var(--ease),
+    scale var(--dur) var(--ease),
     translate var(--dur) var(--ease);
 }
 
@@ -455,7 +467,9 @@ html.is-leaving .site-footer {
   font-size: var(--text-small);
   color: var(--ink);
   cursor: pointer;
-  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+  transition:
+    background var(--dur) var(--ease),
+    color var(--dur) var(--ease);
 }
 
 .dept-picker__menu li::before {
@@ -500,8 +514,11 @@ html.is-leaving .site-footer {
   translate: -100% 0;
   opacity: 0;
   /* allow-discrete：display/overlay 為離散屬性，不宣告就沒有關閉動畫 */
-  transition: translate var(--dur) var(--ease), opacity var(--dur) var(--ease),
-    display var(--dur) allow-discrete, overlay var(--dur) allow-discrete;
+  transition:
+    translate var(--dur) var(--ease),
+    opacity var(--dur) var(--ease),
+    display var(--dur) allow-discrete,
+    overlay var(--dur) allow-discrete;
 }
 
 .navdrawer:popover-open {
@@ -519,7 +536,9 @@ html.is-leaving .site-footer {
 .navdrawer::backdrop {
   background: rgb(20 18 24 / 0.3);
   opacity: 0;
-  transition: opacity var(--dur) var(--ease), display var(--dur) allow-discrete,
+  transition:
+    opacity var(--dur) var(--ease),
+    display var(--dur) allow-discrete,
     overlay var(--dur) allow-discrete;
 }
 
@@ -563,7 +582,9 @@ html.is-leaving .site-footer {
   border-radius: 50%;
   color: var(--ink-soft);
   cursor: pointer;
-  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease),
+  transition:
+    background var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
     color var(--dur) var(--ease);
 }
 
@@ -618,7 +639,9 @@ html.is-leaving .site-footer {
   text-decoration: none;
   font-size: var(--text-small);
   font-weight: 600;
-  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+  transition:
+    background var(--dur) var(--ease),
+    color var(--dur) var(--ease);
 }
 
 .navdrawer__list a:hover {
@@ -769,7 +792,9 @@ main {
   background: var(--brand);
   border-radius: 99px;
   text-decoration: none;
-  transition: background var(--dur) var(--ease), translate var(--dur) var(--ease),
+  transition:
+    background var(--dur) var(--ease),
+    translate var(--dur) var(--ease),
     box-shadow var(--dur) var(--ease);
 }
 
@@ -922,7 +947,9 @@ main {
   offset-distance: 0%;
   opacity: 0;
   z-index: 1;
-  transition: background var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+  transition:
+    background var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease);
 }
 
 .landing__train--taipower {
@@ -949,7 +976,9 @@ main {
   opacity: 0;
   scale: 0.85;
   pointer-events: none;
-  transition: opacity 0.2s var(--ease), scale 0.2s var(--ease);
+  transition:
+    opacity 0.2s var(--ease),
+    scale 0.2s var(--ease);
 }
 
 .landing__train-bubble--show {

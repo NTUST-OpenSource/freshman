@@ -7,10 +7,7 @@ import { getContributors } from '../lib/contributors.mjs';
 const contributors = await getContributors();
 ---
 
-<Base
-  title="銘謝"
-  description="臺科新生懶人包的原始團隊與貢獻者名單。"
->
+<Base title="銘謝" description="臺科新生懶人包的原始團隊與貢獻者名單。">
   <div class="thanks" data-cascade>
     <header class="thanks__head">
       <h1 class="thanks__h1">銘謝</h1>
@@ -21,12 +18,12 @@ const contributors = await getContributors();
 
     <section class="thanks__section">
       <h2 class="thanks__h2">原始團隊</h2>
-      <p class="thanks__note">
-        文章內容來源，感謝他們無償撰寫與經驗分享
-      </p>
+      <p class="thanks__note">文章內容來源，感謝他們無償撰寫與經驗分享</p>
       <ul class="people">
         <PersonCard {...credits.founder} founder />
-        {credits.contributors.map((p) => <PersonCard {...p} />)}
+        {credits.contributors.map((p) => (
+          <PersonCard {...p} />
+        ))}
       </ul>
     </section>
 
@@ -38,35 +35,37 @@ const contributors = await getContributors();
         依貢獻數排序，詳情請見
         <a href="/article/contribute/">貢獻</a>
       </p>
-      {
-        !contributors?.length ? (
-          <p class="thanks__note">
-            名單暫時取不到，請直接看
-            <a href="https://github.com/NTUST-OpenSource/freshman/graphs/contributors" target="_blank" rel="noopener noreferrer">
-              GitHub 上的貢獻者
-            </a>
-            。
-          </p>
-        ) : (
-          <ul class="gh">
-            {contributors.map((c) => (
-              <li>
-                <a class="gh__item" href={c.url} target="_blank" rel="noopener noreferrer">
-                  <img
-                    class="gh__avatar"
-                    src={`https://avatars.githubusercontent.com/${c.login}?s=160`}
-                    alt=""
-                    width="160"
-                    height="160"
-                    loading="lazy"
-                  />
-                  <span class="gh__login">{c.login}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        )
-      }
+      {!contributors?.length ? (
+        <p class="thanks__note">
+          名單暫時取不到，請直接看
+          <a
+            href="https://github.com/NTUST-OpenSource/freshman/graphs/contributors"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub 上的貢獻者
+          </a>
+          。
+        </p>
+      ) : (
+        <ul class="gh">
+          {contributors.map((c) => (
+            <li>
+              <a class="gh__item" href={c.url} target="_blank" rel="noopener noreferrer">
+                <img
+                  class="gh__avatar"
+                  src={`https://avatars.githubusercontent.com/${c.login}?s=160`}
+                  alt=""
+                  width="160"
+                  height="160"
+                  loading="lazy"
+                />
+                <span class="gh__login">{c.login}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   </div>
 </Base>
@@ -125,7 +124,9 @@ const contributors = await getContributors();
     border-radius: var(--radius);
     color: var(--ink);
     text-decoration: none;
-    transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+    transition:
+      border-color var(--dur) var(--ease),
+      background var(--dur) var(--ease);
   }
 
   .gh__item:hover {
@@ -149,7 +150,6 @@ const contributors = await getContributors();
     white-space: nowrap;
   }
 
-
   @media (width <= 40rem) {
     .gh__item {
       width: 5.5rem;
@@ -162,4 +162,3 @@ const contributors = await getContributors();
     }
   }
 </style>
-

@@ -66,20 +66,18 @@ const breadcrumbLd = {
       </div>
     </article>
 
-    {
-      toc.length > 0 && (
-        <nav class="toc" aria-label="本頁目錄" transition:name="article-toc">
-          <p class="toc__label">本頁目錄</p>
-          <ol class="toc__line">
-            {toc.map((h) => (
-              <li class={`toc__item toc__item--d${h.depth}`}>
-                <a href={`#${h.slug}`}>{h.text}</a>
-              </li>
-            ))}
-          </ol>
-        </nav>
-      )
-    }
+    {toc.length > 0 && (
+      <nav class="toc" aria-label="本頁目錄" transition:name="article-toc">
+        <p class="toc__label">本頁目錄</p>
+        <ol class="toc__line">
+          {toc.map((h) => (
+            <li class={`toc__item toc__item--d${h.depth}`}>
+              <a href={`#${h.slug}`}>{h.text}</a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    )}
   </div>
 
   <script>

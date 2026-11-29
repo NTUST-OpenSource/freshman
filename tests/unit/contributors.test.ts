@@ -59,25 +59,36 @@ describe('getContributors', () => {
     vi.stubEnv('GITHUB_TOKEN', '');
     const fetch = vi.fn(async (_url: string, _init: RequestInit) => Response.json([]));
     vi.stubGlobal('fetch', fetch);
-    await (await load())();
+    await (
+      await load()
+    )();
     expect(fetch.mock.calls[0]![1].headers).not.toHaveProperty('authorization');
   });
 
   test('falls back to the cached list when the API fails', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 503, statusText: 'Unavailable' })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('', { status: 503, statusText: 'Unavailable' })),
+    );
     vi.spyOn(fs, 'readFileSync').mockReturnValue('[{"login":"a","url":"u"}]');
     expect(await (await load())()).toEqual([{ login: 'a', url: 'u' }]);
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('GitHub API 503 Unavailable'));
   });
 
   test('returns null when the API fails and the cache is unreadable', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new Error('offline'))));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Promise.reject(new Error('offline'))),
+    );
     vi.spyOn(fs, 'readFileSync').mockReturnValue('[{"trunc');
     expect(await (await load())()).toBeNull();
   });
 
   test('keeps the fetched list when the cache cannot be written', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => Response.json([people[0]])));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json([people[0]])),
+    );
     vi.spyOn(fs, 'writeFileSync').mockImplementation(() => {
       throw new Error('read-only');
     });

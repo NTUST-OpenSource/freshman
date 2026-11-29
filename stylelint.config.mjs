@@ -7,10 +7,7 @@ export default {
     ],
     'alpha-value-notation': 'number',
     'hue-degree-notation': 'number',
-    'value-keyword-case': [
-      'lower',
-      { camelCaseSvgKeywords: true, ignoreProperties: ['/^--font/'] },
-    ],
+    'value-keyword-case': ['lower', { camelCaseSvgKeywords: true, ignoreProperties: ['/^--font/'] }],
     // the prefixed forms still serve Safari and older Chromium next to the standard ones
     'property-no-vendor-prefix': [
       true,
