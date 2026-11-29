@@ -112,7 +112,7 @@ def summarise(thread: dict[str, Any]) -> dict[str, Any]:
 
 
 def greptile_check(repo: str, sha: str) -> dict[str, Any] | None:
-    runs = json.loads(run(["gh", "api", f"repos/{repo}/commits/{sha}/check-runs"]))
+    runs = json.loads(run(["gh", "api", f"repos/{repo}/commits/{sha}/check-runs?per_page=100"]))
     for check in runs.get("check_runs", []):
         if (check.get("app") or {}).get("slug") == GREPTILE:
             return check
