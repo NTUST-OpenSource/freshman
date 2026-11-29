@@ -307,7 +307,7 @@
 }
 
 .spoiler > *:not(.spoiler__summary) {
-  /* lines up with the summary text: padding 1.1rem, chevron 1em, gap 0.5em */
+  /* close to where the summary text starts, after its padding, chevron and gap */
   padding-inline: 2.5rem 1.3rem;
   margin-top: 0;
 }
@@ -711,7 +711,7 @@
   width: 1.9em;
   margin-right: 1.1em;
   text-align: right;
-  color: var(--ink-soft); /* axe skips ::before text; any opacity here drops it below 4.5:1 */
+  color: var(--ink-soft); /* axe skips ::before text; opacity 0.8 already drops it below 4.5:1 */
   user-select: none;
 }
 

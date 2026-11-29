@@ -1057,7 +1057,7 @@ main {
   .toc {
     display: block;
     position: sticky;
-    top: 5.5rem; /* clears the sticky header, about 3.7rem tall */
+    top: 5.5rem; /* clears the sticky header, about 3.9rem tall */
     align-self: start;
     max-height: calc(100dvh - 7rem);
     overflow-y: auto;

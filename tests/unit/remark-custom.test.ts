@@ -134,9 +134,9 @@ describe('tabs', () => {
     expect(shown).toEqual(Array.from({ length: MAX_TABS }, (_, i) => i + 1));
   });
 
-  test('refuses a seventh tab', async () => {
+  test('refuses more tabs than MAX_TABS', async () => {
     const seven = Array.from({ length: MAX_TABS + 1 }, (_, i) => `:::tab\n${i}\n:::`).join('\n');
-    await expect(render(`::::tabs\n${seven}\n::::`)).rejects.toThrow('最多 6 個分頁');
+    await expect(render(`::::tabs\n${seven}\n::::`)).rejects.toThrow(`最多 ${MAX_TABS} 個分頁`);
   });
 
   test('a lone tab renders as a plain panel', async () => {
