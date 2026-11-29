@@ -178,8 +178,9 @@ const updatedLines = calendars
 
       const ACADEMIC_YEAR_START_MONTH = 8;
       const ayStart = todayM >= ACADEMIC_YEAR_START_MONTH ? todayY : todayY - 1;
-      const windowFirst = `${ayStart - 1}-08`;
-      const windowLast = `${ayStart + 2}-07`;
+      const mm = (m: number) => String(m).padStart(2, '0');
+      const windowFirst = `${ayStart - 1}-${mm(ACADEMIC_YEAR_START_MONTH)}`;
+      const windowLast = `${ayStart + 2}-${mm(ACADEMIC_YEAR_START_MONTH - 1)}`;
 
       const sections = [...document.querySelectorAll<HTMLElement>('.cal__month')];
       const visible = sections.filter((s) => {
