@@ -3,7 +3,7 @@
 | 目錄 | 內容 |
 |---|---|
 | `spec/` | 自訂 Markdown 語法規格書（`SPEC.md`）；全功能示範文章的正本＝`src/content/articles/prototype.md`（舊 `spec/prototype.md` 已因脫節刪除） |
-| `dump/` | 外部參考站（ntust.merlinkuo.tw）23 頁內容的 Markdown 存檔＋站點結構（`_site.md`）＋抽取腳本（`notion2md.py`）。僅供主題涵蓋比對與借鑑改寫，**禁止直接複製**（兩專案關係見 AGENTS.md） |
+| `dump/` | 外部參考站（ntust.merlinkuo.tw）23 頁內容的 Markdown 存檔＋站點結構（`_site.md`）＋抽取腳本（`notion2md.py`）。僅供主題涵蓋比對與借鑑改寫，**禁止直接複製** |
 
 ## 主題涵蓋狀態
 
