@@ -2,14 +2,13 @@ name: Links
 
 on:
   schedule:
-    - cron: '0 20 * * 0' # Monday 04:00 Asia/Taipei
+    - cron: '0 20 * * 0'
   workflow_dispatch:
 
 permissions:
   contents: read
   issues: write
 
-# a scheduled and a manual run at once could both open an issue
 concurrency: links
 
 jobs:
