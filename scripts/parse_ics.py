@@ -242,7 +242,7 @@ def parse_ics(raw: str) -> tuple[dict, list[dict]]:
             )
         start = parse_date(dtstart)
         if dtend:
-            # RFC 5545: an all-day DTEND is exclusive; a DATE-TIME DTEND falls on the end day itself
+            # RFC 5545: an all-day DTEND is exclusive; a DATE-TIME keeps its date part (rule 10)
             end = parse_date(dtend) - timedelta(days=1) if "T" not in dtend else parse_date(dtend)
         else:
             end = start

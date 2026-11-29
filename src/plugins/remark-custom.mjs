@@ -32,6 +32,7 @@ export const MAX_TABS = 6;
 
 const isCssHexColor = (s) => /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(s);
 
+// Astro keeps this plugin alive across files, so a cache would miss an article added during dev
 function readPublishedSlugs() {
   return new Set(
     readArticleMeta()

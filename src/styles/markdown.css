@@ -307,6 +307,7 @@
 }
 
 .spoiler > *:not(.spoiler__summary) {
+  /* lines up with the summary text: padding 1.1rem, chevron 1em, gap 0.5em */
   padding-inline: 2.5rem 1.3rem;
   margin-top: 0;
 }
@@ -404,6 +405,7 @@
   padding: 1rem 1.2rem;
 }
 
+/* scoped to .tabs, so a lone :::tab still shows */
 .tabs .tabs__panel {
   display: none;
 }
@@ -709,7 +711,7 @@
   width: 1.9em;
   margin-right: 1.1em;
   text-align: right;
-  color: var(--ink-soft);
+  color: var(--ink-soft); /* axe skips ::before text; any opacity here drops it below 4.5:1 */
   user-select: none;
 }
 
@@ -800,7 +802,8 @@ pre.mermaid {
   overflow-x: auto;
 }
 
-/* auto margins center it; justify-content would clip the overflowing left half out of scroll reach */
+/* narrow screens scroll instead of shrinking it until station names are unreadable; auto margins
+   center it, since justify-content would clip the overflowing left half out of scroll reach */
 pre.mermaid svg {
   min-width: 26rem;
   margin-inline: auto;

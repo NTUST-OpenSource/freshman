@@ -2,7 +2,7 @@ name: Links
 
 on:
   schedule:
-    - cron: '0 20 * * 0'
+    - cron: '0 20 * * 0' # GitHub runs cron in UTC: Monday 04:00 in Taipei
   workflow_dispatch:
 
 permissions:

@@ -68,6 +68,7 @@ document.addEventListener('astro:after-swap', () => {
 });
 document.addEventListener('click', async (e) => {
   if (e.target !== document.documentElement || !activeViewTransition) return;
+  // click() cannot carry modifier keys, so a forwarded Cmd-click would open in this tab
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   const vt = activeViewTransition;
   vt.skipTransition();
