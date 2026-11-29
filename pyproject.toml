@@ -23,4 +23,4 @@ addopts = "--cov=parse_ics --cov-branch --cov-report=term-missing --cov-fail-und
 line-length = 120
 # the folders pytest puts on sys.path, so their modules sort as first-party
 src = [".", "scripts", ".claude/skills/rookie"]
-extend-exclude = ["docs"]
+extend-exclude = ["docs", "*.md"]
