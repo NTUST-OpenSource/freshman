@@ -1,0 +1,62 @@
+name: Links
+
+on:
+  schedule:
+    - cron: '0 20 * * 0' # GitHub runs cron in UTC: Monday 04:00 in Taipei
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency: links
+
+jobs:
+  lychee:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # --root-dir only resolves /images/... paths, and the scheme list skips the file:// links that
+      # result; check:dist checks those images in dist
+      - id: lychee
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --config lychee.toml --root-dir ${{ github.workspace }}/public 'src/content/articles/**/*.md'
+          format: json
+          output: lychee.json
+          jobSummary: false
+          fail: false
+      # exit code 2 means broken links; anything else is a scan that did not run, which must not become an issue
+      - run: |
+          code='${{ steps.lychee.outputs.exit_code }}'
+          if [ "${code}" != 0 ] && [ "${code}" != 2 ]; then echo "::error::lychee exited ${code}"; exit 1; fi
+          jq -e '.total > 0' lychee.json > /dev/null || { echo "::error::lychee checked no links"; exit 1; }
+      # lychee's own Markdown report carries emoji, which the project does not allow
+      - id: report
+        if: steps.lychee.outputs.exit_code == 2
+        run: |
+          jq -r '
+            [.error_map, .timeout_map]
+            | map(to_entries[] | .key as $file | .value[]
+                | {$file, line: (.span.line // "?"), url,
+                   why: (if .status.code then "HTTP \(.status.code)"
+                         elif (.status.text // "Timeout" | startswith("Timeout")) then "逾時"
+                         else .status.text end)})
+            | . as $all
+            | group_by(.file)
+            | map("### \(.[0].file)\n\n" + (map("- 第 \(.line) 行：<\(.url)>（\(.why)）") | join("\n")))
+            | "這次檢查有 \($all | length) 個連結失敗，請逐一確認後修正文章。\n\n" + join("\n\n")
+              + "\n\n這則 issue 開著時，每週檢查會更新內容；全部修好後請關閉，之後再有失效連結會另開一則。"
+          ' lychee.json > issue.md
+          number="$(gh issue list --state open --label documentation --search 'in:title 每週連結檢查' --json number --jq '.[0].number // empty')"
+          echo "number=${number}" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+      - if: steps.lychee.outputs.exit_code == 2
+        uses: peter-evans/create-issue-from-file@v6
+        with:
+          title: 每週連結檢查：有失效連結
+          content-filepath: issue.md
+          issue-number: ${{ steps.report.outputs.number }}
+          labels: documentation

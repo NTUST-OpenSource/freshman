@@ -1,8 +1,5 @@
-/* 文章內容（.md）＋ 自訂語法元件樣式（圖示以 CSS mask 上色，無 emoji） */
-
-/* ---- 基礎排版 ---- */
 .md {
-  overflow-wrap: anywhere; /* 裸長網址在 320px（內容寬 272px）不得溢出被裁 */
+  overflow-wrap: anywhere;
 }
 
 .md > * + * {
@@ -56,7 +53,7 @@
 .md :is(h2, h3, h4),
 .md sup a[id],
 .md .footnotes li[id] {
-  scroll-margin-top: 34vh; /* 跳轉後落在畫面中段（註腳返回錨點 id 掛在 a 上） */
+  scroll-margin-top: 34vh;
 }
 
 .md :target {
@@ -69,6 +66,7 @@
   30% {
     background-color: color-mix(in oklab, var(--clr-warning) 26%, transparent);
   }
+
   100% {
     background-color: transparent;
   }
@@ -125,11 +123,10 @@
   padding: 0.12em 0.4em;
 }
 
-/* ---- 圖片 ---- */
 .md img {
   display: block;
   max-width: 100%;
-  height: auto; /* 搭配 rehype-post 標上的 width/height，縮放時維持比例 */
+  height: auto;
   margin-inline: auto;
   border-radius: var(--radius);
   border: 1px solid var(--line);
@@ -146,7 +143,6 @@
   text-align: center;
 }
 
-/* ---- 表格 ---- */
 .table-scroll {
   overflow-x: auto;
   border: 1px solid var(--line);
@@ -197,8 +193,7 @@
   border-right: none;
 }
 
-/* ---- 任務清單 ---- */
-.md li:has(> input[type='checkbox']) {
+.md .task-list-item {
   list-style: none;
   margin-left: -1.5em;
   padding-left: 0;
@@ -209,7 +204,6 @@
   margin-right: 0.4em;
 }
 
-/* ---- Callout（圖示對應 public/icons/，以 mask 上色） ---- */
 .callout {
   --clr: var(--clr-info);
   --callout-icon: url('/icons/info.svg');
@@ -264,11 +258,11 @@
   margin-top: 0.55em;
 }
 
-/* ---- Spoiler ---- */
 .spoiler {
-  border: 1px dashed var(--line-strong); /* 原 color-mix 僅 2.40:1，元件邊界近乎不可見 */
+  border: 1px dashed var(--line-strong);
   border-radius: var(--radius);
   background: var(--surface);
+  interpolate-size: allow-keywords;
 }
 
 .spoiler__summary {
@@ -296,14 +290,12 @@
   rotate: 90deg;
 }
 
-.spoiler {
-  interpolate-size: allow-keywords;
-}
-
 .spoiler::details-content {
   height: 0;
   overflow: clip;
-  transition: height 0.3s var(--ease), content-visibility 0.3s allow-discrete;
+  transition:
+    height 0.3s var(--ease),
+    content-visibility 0.3s allow-discrete;
 }
 
 .spoiler[open]::details-content {
@@ -315,13 +307,13 @@
 }
 
 .spoiler > *:not(.spoiler__summary) {
-  /* 對齊 summary 文字起點（padding 1.1rem + chevron 1em + gap 0.5em） */
+  /* close to where the summary text starts, after its padding, chevron and gap */
   padding-inline: 2.5rem 1.3rem;
   margin-top: 0;
 }
 
 .spoiler > :is(ul, ol) {
-  padding-left: 3.9rem; /* 再保留清單彈點的懸掛空間 */
+  padding-left: 3.9rem;
 }
 
 .spoiler > *:nth-child(2) {
@@ -332,7 +324,6 @@
   padding-bottom: 1rem;
 }
 
-/* ---- QA ---- */
 .qa {
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -355,7 +346,7 @@
   font-family: var(--font-mono);
   font-size: 0.85em;
   font-weight: 700;
-  line-height: 1; /* 蓋掉繼承的 1.85，讓字符置中於圓 */
+  line-height: 1;
   color: var(--paper);
   background: var(--cat, var(--brand));
   width: 1.35em;
@@ -376,7 +367,6 @@
   text-align: right;
 }
 
-/* ---- Tabs（CSS-only radio） ---- */
 .tabs {
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -415,15 +405,15 @@
   padding: 1rem 1.2rem;
 }
 
+/* scoped to .tabs, so a lone :::tab still shows */
 .tabs .tabs__panel {
-  display: none; /* 限定在 tabs 內：落單 tab 的 fallback 才能以一般區塊顯示 */
+  display: none;
 }
 
 .tabs__panel > * + * {
   margin-top: 0.8em;
 }
 
-/* 切換分頁時內容淡入 */
 .tabs__panel {
   animation: panel-in 0.24s var(--ease);
 }
@@ -435,7 +425,6 @@
   }
 }
 
-/* 選中狀態：radio n 對應 label n 與 panel n（支援至 6 個分頁） */
 .tabs:has(> .tabs__radio:nth-of-type(1):checked) :is(.tabs__label:nth-of-type(1), .tabs__panel:nth-of-type(1)),
 .tabs:has(> .tabs__radio:nth-of-type(2):checked) :is(.tabs__label:nth-of-type(2), .tabs__panel:nth-of-type(2)),
 .tabs:has(> .tabs__radio:nth-of-type(3):checked) :is(.tabs__label:nth-of-type(3), .tabs__panel:nth-of-type(3)),
@@ -460,7 +449,6 @@
   outline-offset: -2px;
 }
 
-/* ---- Steps（捷運路線母題；:::steps{color="#hex" shape="square|diamond"}） ---- */
 .steps {
   --sc: var(--steps-clr, var(--cat, var(--brand)));
 }
@@ -513,7 +501,6 @@
   left: -1.15rem;
 }
 
-/* ---- 連結卡片 ---- */
 .linkcard {
   display: flex;
   align-items: center;
@@ -522,7 +509,9 @@
   border: 1px solid var(--line);
   border-radius: var(--radius);
   text-decoration: none;
-  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+  transition:
+    border-color var(--dur) var(--ease),
+    background var(--dur) var(--ease);
 }
 
 .linkcard:hover {
@@ -581,7 +570,6 @@
   border: 1px solid var(--line);
 }
 
-/* ---- YouTube facade ---- */
 .yt {
   position: relative;
   display: block;
@@ -646,7 +634,6 @@
   border-radius: var(--radius);
 }
 
-/* ---- year chip ---- */
 .year-chip {
   display: inline-block;
   font-size: 0.78em;
@@ -661,7 +648,6 @@
   vertical-align: 0.1em;
 }
 
-/* ---- 系別條件區塊 ---- */
 .dept-block {
   border: 1px solid color-mix(in oklab, var(--brand) 30%, var(--line));
   border-radius: var(--radius);
@@ -686,12 +672,6 @@
   margin-top: 0.55em;
 }
 
-/* 顯隱規則：新增系別時在此擴充對應行 */
-html:not([data-dept='csie']) [data-dept-only='csie'] {
-  display: none;
-}
-
-/* ---- 程式碼區塊 ---- */
 .md pre.astro-code {
   position: relative;
   border: 1px solid var(--line);
@@ -700,14 +680,10 @@ html:not([data-dept='csie']) [data-dept-only='csie'] {
   font-size: 0.88rem;
   line-height: 1.7;
   overflow-x: auto;
-}
-
-.md pre.astro-code {
   color: var(--shiki-light);
   background-color: var(--shiki-light-bg);
 }
 
-/* token 不各自帶背景，反白行才不會浮出方框；限 code 內，別掃到複製鈕 icon */
 .md pre.astro-code code span {
   color: var(--shiki-light);
   background-color: transparent;
@@ -735,7 +711,7 @@ html:not([data-dept='csie']) [data-dept-only='csie'] {
   width: 1.9em;
   margin-right: 1.1em;
   text-align: right;
-  color: var(--ink-soft); /* 不再乘 opacity：0.55 疊出來只剩 2.52:1 */
+  color: var(--ink-soft); /* axe skips ::before text; opacity 0.8 already drops it below 4.5:1 */
   user-select: none;
 }
 
@@ -751,8 +727,8 @@ html:not([data-dept='csie']) [data-dept-only='csie'] {
   position: absolute;
   top: 0.55rem;
   right: 0.55rem;
-  min-width: 1.5rem; /* 目標尺寸 >= 24px */
-  min-height: 1.5rem;
+  min-width: var(--target-min);
+  min-height: var(--target-min);
   display: grid;
   place-items: center;
   border-radius: 7px;
@@ -761,8 +737,11 @@ html:not([data-dept='csie']) [data-dept-only='csie'] {
   color: var(--ink-soft);
   cursor: pointer;
   opacity: 0;
-  transition: opacity var(--dur) var(--ease), color 0.35s var(--ease),
-    border-color 0.35s var(--ease), scale 0.35s var(--ease);
+  transition:
+    opacity var(--dur) var(--ease),
+    color 0.35s var(--ease),
+    border-color 0.35s var(--ease),
+    scale 0.35s var(--ease);
 }
 
 .code-copy__icon {
@@ -773,7 +752,6 @@ html:not([data-dept='csie']) [data-dept-only='csie'] {
   -webkit-mask: url('/icons/copy.svg') no-repeat center / contain;
 }
 
-/* 單行且無標題列的 code block：按鈕對整塊垂直置中 */
 .md pre.astro-code:not([data-title]):has(> code > .line:only-of-type) .code-copy {
   top: 50%;
   translate: 0 -50%;
@@ -786,7 +764,7 @@ html:not([data-dept='csie']) [data-dept-only='csie'] {
 
 @media (hover: none) {
   .code-copy {
-    opacity: 1; /* 觸控裝置沒有 hover，隱形按鈕等於不存在 */
+    opacity: 1;
   }
 }
 
@@ -799,7 +777,7 @@ html:not([data-dept='csie']) [data-dept-only='csie'] {
   opacity: 1;
   color: var(--clr-tip);
   border-color: var(--clr-tip);
-  scale: 1.05; /* 移除 class 時由 transition 平滑縮回 */
+  scale: 1.05;
   animation: copy-pop 0.35s var(--ease);
 }
 
@@ -815,7 +793,6 @@ html:not([data-dept='csie']) [data-dept-only='csie'] {
   }
 }
 
-/* ---- Mermaid ---- */
 pre.mermaid {
   display: flex;
   background: var(--surface);
@@ -825,23 +802,20 @@ pre.mermaid {
   overflow-x: auto;
 }
 
-/* 窄螢幕寧可橫向捲動，等比縮到手機寬度會讓站名小到看不清；
-   置中用 auto margin，justify-content 會把溢出的左半邊裁掉且捲不回來 */
+/* narrow screens scroll instead of shrinking it until station names are unreadable; auto margins
+   center it, since justify-content would clip the overflowing left half out of scroll reach */
 pre.mermaid svg {
   min-width: 26rem;
   margin-inline: auto;
 }
 
-/* 渲染前先佔位，不閃出原始碼。無 JS 不套用；渲染失敗時 content.ts 補上 data-mermaid-failed，
-   兩種情況都讓原始碼留著可讀，不會只剩一個空框 */
 @media (scripting: enabled) {
-  pre.mermaid:not([data-processed]):not([data-mermaid-failed]) {
+  pre.mermaid:not([data-processed], [data-mermaid-failed]) {
     min-height: 10rem;
     color: transparent;
   }
 }
 
-/* ---- 註腳 ---- */
 .md sup a {
   text-decoration: none;
   font-weight: 700;
@@ -863,7 +837,6 @@ pre.mermaid svg {
   margin-top: 1rem;
 }
 
-/* ---- 未定義語法（除錯用） ---- */
 .directive-unknown {
   border: 2px dashed var(--clr-danger);
   border-radius: var(--radius);

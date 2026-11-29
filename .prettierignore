@@ -1,0 +1,5 @@
+*.md
+docs/
+public/
+package-lock.json
+.venv/

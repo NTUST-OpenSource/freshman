@@ -7,7 +7,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
-      time: "04:00"
+      time: '04:00'
       timezone: Asia/Taipei
     open-pull-requests-limit: 5
     commit-message:
@@ -17,17 +17,33 @@ updates:
       npm-minor-and-patch:
         update-types: [minor, patch]
 
+  - package-ecosystem: uv
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: monday
+      time: '04:00'
+      timezone: Asia/Taipei
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      uv-minor-and-patch:
+        update-types: [minor, patch]
+
   - package-ecosystem: github-actions
     directory: /
     target-branch: dev
     schedule:
       interval: weekly
       day: monday
-      time: "04:00"
+      time: '04:00'
       timezone: Asia/Taipei
     commit-message:
       prefix: ci
       include: scope
     groups:
       actions:
-        patterns: ["*"]
+        patterns: ['*']

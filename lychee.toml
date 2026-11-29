@@ -1,0 +1,13 @@
+scheme = ["https", "http"]
+max_retries = 3
+timeout = 20
+max_concurrency = 8
+accept = ["200..=299", "429"]
+# these hosts answer automated requests with 403 even when the page exists
+exclude = [
+  '^https://www\.google\.com/maps',
+  '^https://www\.dcard\.tw',
+  '^https://github\.com/signup',
+  # school-account forms answer 401 to anyone signed out
+  '^https://docs\.google\.com/forms/',
+]

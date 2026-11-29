@@ -10,43 +10,32 @@ const { name, github, email, founder = false } = Astro.props;
 ---
 
 <li class:list={['person', github && 'person--linked', founder && 'person--founder']}>
-  {
-    github ? (
-      <img
-        class="person__avatar"
-        src={`https://avatars.githubusercontent.com/${github}?s=160`}
-        alt=""
-        width="160"
-        height="160"
-        loading="lazy"
-      />
-    ) : (
-      <span class="person__avatar" aria-hidden="true" />
-    )
-  }
+  {github ? (
+    <img
+      class="person__avatar"
+      src={`https://avatars.githubusercontent.com/${github}?s=160`}
+      alt=""
+      width="160"
+      height="160"
+      loading="lazy"
+    />
+  ) : (
+    <span class="person__avatar" aria-hidden="true" />
+  )}
   <div class="person__id">
     <p class="person__name">{name}</p>
-    {
-      github && (
-        <a
-          class="person__gh"
-          href={`https://github.com/${github}`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          @{github}
-        </a>
-      )
-    }
+    {github && (
+      <a class="person__gh" href={`https://github.com/${github}`} target="_blank" rel="noopener noreferrer">
+        @{github}
+      </a>
+    )}
   </div>
   {founder && <span class="person__tag">Founder</span>}
-  {
-    email && (
-      <a class="person__mail" href={`mailto:${email}`} aria-label={`寄信給 ${name}`}>
-        <span class="person__mail-icon" aria-hidden="true" />
-      </a>
-    )
-  }
+  {email && (
+    <a class="person__mail" href={`mailto:${email}`} aria-label={`寄信給 ${name}`}>
+      <span class="person__mail-icon" aria-hidden="true" />
+    </a>
+  )}
 </li>
 
 <style is:global>
@@ -67,7 +56,9 @@ const { name, github, email, founder = false } = Astro.props;
     border: 1px solid var(--line);
     border-radius: var(--radius);
     background: var(--paper);
-    transition: border-color var(--dur) var(--ease), translate var(--dur) var(--ease);
+    transition:
+      border-color var(--dur) var(--ease),
+      translate var(--dur) var(--ease);
   }
 
   .person--linked:hover,
@@ -93,7 +84,6 @@ const { name, github, email, founder = false } = Astro.props;
     line-height: 1.4;
   }
 
-  /* squared corner badge: only the outer corner follows the card radius */
   .person__tag {
     position: absolute;
     top: 0;
@@ -121,7 +111,6 @@ const { name, github, email, founder = false } = Astro.props;
     transition: color var(--dur) var(--ease);
   }
 
-  /* stretched to the card, so anywhere outside the mail link opens GitHub */
   .person__gh::after {
     content: '';
     position: absolute;
@@ -134,10 +123,10 @@ const { name, github, email, founder = false } = Astro.props;
   }
 
   .person__mail {
-    position: relative; /* lifts the link above the stretched GitHub overlay */
+    position: relative;
     z-index: 1;
     flex: none;
-    align-self: flex-end; /* clears the corner badge */
+    align-self: flex-end;
     display: inline-flex;
     margin-left: auto;
     padding: 0.35rem;
@@ -162,7 +151,6 @@ const { name, github, email, founder = false } = Astro.props;
     background: var(--brand);
   }
 
-  /* the badge overhangs the id column by about 1.2rem */
   .person--founder .person__name {
     padding-right: 1.5rem;
   }

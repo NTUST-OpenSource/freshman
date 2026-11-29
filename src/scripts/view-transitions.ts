@@ -5,8 +5,6 @@ document.addEventListener('astro:after-swap', () => {
   document.documentElement.dataset.dept = localStorage.getItem('dept') || 'all';
 });
 
-// smooth scrolling only around an in-page anchor click; anything else, history
-// restoration included, lands instantly
 let smoothScrollTimer: number | undefined;
 document.addEventListener('click', (e) => {
   const link = (e.target as Element | null)?.closest?.('a[href*="#"]');
@@ -14,10 +12,7 @@ document.addEventListener('click', (e) => {
   if (link.origin !== location.origin || link.pathname !== location.pathname) return;
   document.documentElement.classList.add('scroll-smooth');
   clearTimeout(smoothScrollTimer);
-  smoothScrollTimer = window.setTimeout(
-    () => document.documentElement.classList.remove('scroll-smooth'),
-    1200,
-  );
+  smoothScrollTimer = window.setTimeout(() => document.documentElement.classList.remove('scroll-smooth'), 1200);
 });
 
 // the page leaves hit-testing during a transition and clicks land on <html>
@@ -46,11 +41,7 @@ function mirrorHeaderHover() {
   let overAny = false;
   for (const el of targets) {
     const r = el.getBoundingClientRect();
-    const over =
-      lastMouseX >= r.left &&
-      lastMouseX <= r.right &&
-      lastMouseY >= r.top &&
-      lastMouseY <= r.bottom;
+    const over = lastMouseX >= r.left && lastMouseX <= r.right && lastMouseY >= r.top && lastMouseY <= r.bottom;
     el.classList.toggle('vt-hover', over);
     overAny = overAny || over;
   }
@@ -62,7 +53,6 @@ document.addEventListener('mousemove', (e) => {
   if (activeViewTransition) mirrorHeaderHover();
 });
 // a still mouse fires no mousemove, so mirror at both ends of the swap
-// the exit animation starts on click; the loader waits for the fetch and the exit
 document.addEventListener('astro:before-preparation', (e) => {
   mirrorHeaderHover();
   const ev = e as Event & { loader: () => Promise<void> };
@@ -78,7 +68,8 @@ document.addEventListener('astro:after-swap', () => {
 });
 document.addEventListener('click', async (e) => {
   if (e.target !== document.documentElement || !activeViewTransition) return;
-  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // modifier intent cannot be forwarded
+  // click() cannot carry modifier keys, so a forwarded Cmd-click would open in this tab
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   const vt = activeViewTransition;
   vt.skipTransition();
   try {
@@ -86,10 +77,7 @@ document.addEventListener('click', async (e) => {
   } catch {
     /* an interrupted transition rejects finished; the hit test still runs */
   }
-  document
-    .elementFromPoint(e.clientX, e.clientY)
-    ?.closest<HTMLAnchorElement>('a[href]')
-    ?.click();
+  document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLAnchorElement>('a[href]')?.click();
 });
 
 // swallow links to the current page so navigation and the transition do not re-run;
