@@ -39,7 +39,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
-      # the remaining tools still report when an earlier one fails
+      # ruff and actionlint still run when an earlier step fails
       - if: ${{ !cancelled() }}
         uses: astral-sh/setup-uv@v10.4.0
       - if: ${{ !cancelled() }}
