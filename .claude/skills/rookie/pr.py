@@ -4,7 +4,9 @@
 Subcommands:
   open      create the pull request against dev, linked to its issue
   trigger   ask Greptile for a review when one is not already running
-  status    confidence score and open review threads for a pull request
+  status    confidence score and open review threads for a pull request; with
+            --watch it stops waiting when Greptile has not started on the head
+            within --grace seconds, for example at its usage limit
   threads   list the open review threads with their ids
   resolve   reply to one review thread and mark it resolved
 
@@ -28,6 +30,8 @@ REPO = "NTUST-OpenSource/freshman"
 BASE = "dev"
 REVIEWER = "xinshoutw"
 GREPTILE = "greptile-apps"
+GRACE_POLL_SECONDS = 5
+EXIT_ABSENT = 5
 
 SCORE_RE = re.compile(r"confidence score[^0-9]*([0-9]+)\s*/\s*5", re.IGNORECASE)
 TAG_RE = re.compile(r"<[^>]*>")
@@ -130,6 +134,23 @@ def greptile_check(repo: str, sha: str) -> dict[str, Any] | None:
     return None
 
 
+def greptile_reacting(repo: str, pr: int) -> bool:
+    # Greptile puts eyes on the pull request while it reviews and swaps them for
+    # +1 when done; a +1 may be left from an earlier head, so only eyes count.
+    lines = run(
+        [
+            "gh",
+            "api",
+            "--paginate",
+            f"repos/{repo}/issues/{pr}/reactions?per_page=100",
+            "--jq",
+            ".[] | {content, login: .user.login}",
+        ]
+    )
+    reactions = [json.loads(line) for line in lines.splitlines() if line]
+    return any(r.get("content") == "eyes" and r.get("login") == f"{GREPTILE}[bot]" for r in reactions)
+
+
 def score_of(node: dict[str, Any], stamp: str, head: str) -> tuple[str, str] | None:
     body = node.get("body") or ""
     found = SCORE_RE.search(body)
@@ -178,6 +199,7 @@ def status(repo: str, pr: int) -> dict[str, Any]:
 
 
 def cmd_status(args: argparse.Namespace) -> int:
+    first_seen: dict[str, float] = {}
     for poll in range(args.max):
         current = status(args.repo, args.pr)
         print(json.dumps(current, ensure_ascii=False), flush=True)
@@ -186,8 +208,14 @@ def cmd_status(args: argparse.Namespace) -> int:
             return 0
         if not args.watch:
             return 1
+        head = current["head"]
+        waited = time.monotonic() - first_seen.setdefault(head, time.monotonic())
+        absent = current["check"].startswith("absent/") and not greptile_reacting(args.repo, args.pr)
+        if absent and waited >= args.grace:
+            print(f"ABSENT: Greptile did not start on {head[:8]} within {args.grace}s", flush=True)
+            return EXIT_ABSENT
         if poll < args.max - 1:
-            time.sleep(args.interval)
+            time.sleep(min(args.interval, GRACE_POLL_SECONDS) if absent else args.interval)
     print("TIMEOUT", flush=True)
     return 4
 
@@ -322,6 +350,7 @@ def main() -> int:
     p.add_argument("--watch", action="store_true")
     p.add_argument("--interval", type=int, default=30)
     p.add_argument("--max", type=int, default=60)
+    p.add_argument("--grace", type=int, default=30, help="seconds to wait for Greptile to start on a head")
     p.set_defaults(fn=cmd_status)
 
     p = sub.add_parser("threads", help="list the open review threads")
