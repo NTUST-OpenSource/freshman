@@ -204,7 +204,9 @@ def test_main_writes_the_document(ics: Path, tmp_path: Path, monkeypatch: pytest
     assert all(e["titleDisplay"] for e in doc["events"])
 
 
-def test_main_prints_without_an_output(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
+def test_main_prints_without_an_output(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
     ics = tmp_path / "calendar.ics"
     ics.write_text("BEGIN:VEVENT\nDTSTART:20260101\nSUMMARY:開學\nEND:VEVENT", encoding="utf-8")
     assert run_main(monkeypatch, str(ics)) == 0
@@ -217,7 +219,9 @@ def first(doc: dict, title: str) -> dict:
     return next(e for e in doc["events"] if e["title"] == title)
 
 
-def test_sync_keeps_manual_fields(ics: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+def test_sync_keeps_manual_fields(
+    ics: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     base = tmp_path / "base.json"
     run_main(monkeypatch, str(ics), "-o", str(base))
     old = json.loads(base.read_text(encoding="utf-8"))
@@ -229,9 +233,18 @@ def test_sync_keeps_manual_fields(ics: Path, tmp_path: Path, monkeypatch: pytest
     holiday["note"] = "人工備註"
     first(old, "第 1 次校務會議")["title"] = "第 1 次校務會議"
     old["events"].append(
-        {"id": "2026-12-25-1", "start": "2026-12-25", "title": "人工新增。", "note": "x", "link": "https://c.example/", "manual": True}
+        {
+            "id": "2026-12-25-1",
+            "start": "2026-12-25",
+            "title": "人工新增。",
+            "note": "x",
+            "link": "https://c.example/",
+            "manual": True,
+        }
     )
-    old["events"].append({"id": "2026-08-24-9", "start": "2026-08-24", "title": "新生選課結束", "note": "合併", "manual": True})
+    old["events"].append(
+        {"id": "2026-08-24-9", "start": "2026-08-24", "title": "新生選課結束", "note": "合併", "manual": True}
+    )
     edited = tmp_path / "edited.json"
     edited.write_text(json.dumps(old, ensure_ascii=False), encoding="utf-8")
 
@@ -281,8 +294,13 @@ def test_a_same_day_insertion_keeps_fields_on_their_own_event(tmp_path: Path) ->
     assert stats["matched"] == 2 and stats["removed"] == []
 
 
-def test_an_event_gone_upstream_is_removed_and_listed(ics: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
-    old = write_old(tmp_path, [{**m.make_record("停辦", "2026-11-11-1", "uid-gone", "2026-11-11", "2026-11-11", "停辦"), "note": "x"}])
+def test_an_event_gone_upstream_is_removed_and_listed(
+    ics: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    old = write_old(
+        tmp_path,
+        [{**m.make_record("停辦", "2026-11-11-1", "uid-gone", "2026-11-11", "2026-11-11", "停辦"), "note": "x"}],
+    )
     out = tmp_path / "out.json"
     assert run_main(monkeypatch, str(ics), "--sync", str(old), "-o", str(out)) == 0
     assert all(e["title"] != "停辦" for e in json.loads(out.read_text(encoding="utf-8"))["events"])
@@ -293,7 +311,10 @@ def test_an_event_gone_upstream_is_removed_and_listed(ics: Path, tmp_path: Path,
     ("old_events", "message"),
     [
         ([{"id": "d-1", "start": "d", "title": "沒標 manual"}], "d-1 沒有 UID"),
-        ([m.make_record("A", "d-1", "uid-a", "d", "d", "A"), m.make_record("A", "d-2", "uid-a", "d", "d", "A")], "uid-a#1 重複"),
+        (
+            [m.make_record("A", "d-1", "uid-a", "d", "d", "A"), m.make_record("A", "d-2", "uid-a", "d", "d", "A")],
+            "uid-a#1 重複",
+        ),
         ([m.make_record("A", "e-1", "uid-a", "e", "e", "A結束", auto=True, _src="d-9")], "e-1 找不到來源事件 d-9"),
     ],
 )
@@ -309,7 +330,9 @@ def test_a_manual_event_moves_off_an_id_the_upstream_now_uses(tmp_path: Path) ->
     assert [(e["id"], e["title"]) for e in events] == [("d-1", "A"), ("d-2", "人工")]
 
 
-def test_removed_events_are_listed_when_the_json_goes_to_stdout(ics: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+def test_removed_events_are_listed_when_the_json_goes_to_stdout(
+    ics: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     old = write_old(tmp_path, [m.make_record("停辦", "2026-11-11-1", "uid-gone", "2026-11-11", "2026-11-11", "停辦")])
     assert run_main(monkeypatch, str(ics), "--sync", str(old)) == 0
     out, err = capsys.readouterr()
@@ -320,7 +343,10 @@ def test_removed_events_are_listed_when_the_json_goes_to_stdout(ics: Path, tmp_p
     ("events", "message"),
     [
         ([m.make_record("A", "d-1", "", "d", "d", "A")], "新 ics：事件 d-1 沒有 UID，ics 缺 UID"),
-        ([m.make_record("A", "d-1", "u", "d", "d", "A"), m.make_record("A", "d-2", "u", "d", "d", "A")], "RECURRENCE-ID"),
+        (
+            [m.make_record("A", "d-1", "u", "d", "d", "A"), m.make_record("A", "d-2", "u", "d", "d", "A")],
+            "RECURRENCE-ID",
+        ),
     ],
 )
 def test_an_upstream_problem_is_reported_as_one(tmp_path: Path, events: list[dict], message: str) -> None:

@@ -76,7 +76,9 @@ describe('rehypePost', () => {
 
   test('an image inside a task item is still lazy and sized', async () => {
     const html = await render('- [ ] 看 ![a](/images/tools/calendar-maker.webp)');
-    expect(html).toMatch(/<label><input[^>]*> 看 <img src="\/images\/tools\/calendar-maker.webp" alt="a" loading="lazy" decoding="async" width="\d+" height="\d+"><\/label>/);
+    expect(html).toMatch(
+      /<label><input[^>]*> 看 <img src="\/images\/tools\/calendar-maker.webp" alt="a" loading="lazy" decoding="async" width="\d+" height="\d+"><\/label>/,
+    );
   });
 
   test.each([

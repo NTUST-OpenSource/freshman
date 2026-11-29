@@ -11,7 +11,11 @@ PASSED = {"status": "completed", "conclusion": "success"}
 
 
 def summary(author, score=5):
-    return {"author": author, "body": f"Confidence Score: {score}/5 reviewed {HEAD}", "updatedAt": "2026-11-29T00:00:00Z"}
+    return {
+        "author": author,
+        "body": f"Confidence Score: {score}/5 reviewed {HEAD}",
+        "updatedAt": "2026-11-29T00:00:00Z",
+    }
 
 
 @pytest.fixture

@@ -49,7 +49,8 @@ export function initDeptPicker() {
   };
   deptBtn.addEventListener('click', (e) => {
     e.stopPropagation();
-    deptBtn.getAttribute('aria-expanded') === 'true' ? closeDeptMenu() : openDeptMenu();
+    if (deptBtn.getAttribute('aria-expanded') === 'true') closeDeptMenu();
+    else openDeptMenu();
   });
   deptBtn.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {

@@ -5,7 +5,13 @@ import { test as base, expect } from '@playwright/test';
 export const PAGES = fs
   .readdirSync('dist', { recursive: true, encoding: 'utf8' })
   .filter((file) => file.endsWith('index.html'))
-  .map((file) => `/${file.split(path.sep).join('/').replace(/index\.html$/, '')}`)
+  .map(
+    (file) =>
+      `/${file
+        .split(path.sep)
+        .join('/')
+        .replace(/index\.html$/, '')}`,
+  )
   .sort();
 
 // stand-ins keep each image's aspect ratio, which the layout and screenshot masks follow

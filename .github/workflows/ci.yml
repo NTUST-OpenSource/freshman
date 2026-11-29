@@ -29,6 +29,24 @@ jobs:
       - run: npm ci
       - run: npm run check
 
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      # ruff and actionlint still run when an earlier step fails
+      - if: ${{ !cancelled() }}
+        uses: astral-sh/setup-uv@v10.4.0
+      - if: ${{ !cancelled() }}
+        run: uv run --locked ruff check . && uv run --locked ruff format --check .
+      - if: ${{ !cancelled() }}
+        run: docker run --rm -v "$PWD":/repo -w /repo rhysd/actionlint:1.7.12
+
   unit:
     runs-on: ubuntu-latest
     steps:

@@ -4,7 +4,9 @@
 .md-cascade {
   opacity: 0;
   translate: 0 10px;
-  transition: opacity 0.45s var(--ease), translate 0.45s var(--ease);
+  transition:
+    opacity 0.45s var(--ease),
+    translate 0.45s var(--ease);
 }
 
 .md-cascade--in {
@@ -27,7 +29,9 @@
   line-height: 1.7;
   opacity: 0;
   translate: 0 5px;
-  transition: opacity var(--dur) var(--ease), translate var(--dur) var(--ease);
+  transition:
+    opacity var(--dur) var(--ease),
+    translate var(--dur) var(--ease);
 }
 
 .fn-pop--show {

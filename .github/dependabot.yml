@@ -7,7 +7,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
-      time: "04:00"
+      time: '04:00'
       timezone: Asia/Taipei
     open-pull-requests-limit: 5
     commit-message:
@@ -23,7 +23,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
-      time: "04:00"
+      time: '04:00'
       timezone: Asia/Taipei
     open-pull-requests-limit: 5
     commit-message:
@@ -39,11 +39,11 @@ updates:
     schedule:
       interval: weekly
       day: monday
-      time: "04:00"
+      time: '04:00'
       timezone: Asia/Taipei
     commit-message:
       prefix: ci
       include: scope
     groups:
       actions:
-        patterns: ["*"]
+        patterns: ['*']

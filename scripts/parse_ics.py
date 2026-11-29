@@ -46,6 +46,7 @@
        「X放假」（光復節特例改名）、學雜費 display 縮寫、
        校務會議／補上班／調整放假／彈性補充教學等類別自動視為已審核
 """
+
 import argparse
 import hashlib
 import json
@@ -163,10 +164,13 @@ HOLIDAY_RENAME = {"臺灣光復暨金門古寧頭大捷紀念日": "光復節"}
 # 事件類型 → 自動附加連結（僅填入 link 為空者，人工值優先）
 LINK_RULES = [
     (re.compile(r"(選課|加退選|退選)開始$"), ["https://courseselection.ntust.edu.tw/"]),
-    (re.compile(r"輔系[．、]雙主修.*申請開始$"), [
-        "https://cour01.ntust.edu.tw/DMP_student/#/",
-        "https://cour01.ntust.edu.tw/StudentDoubleMajor/Announcement/Index",
-    ]),
+    (
+        re.compile(r"輔系[．、]雙主修.*申請開始$"),
+        [
+            "https://cour01.ntust.edu.tw/DMP_student/#/",
+            "https://cour01.ntust.edu.tw/StudentDoubleMajor/Announcement/Index",
+        ],
+    ),
 ]
 
 # 這些類別的數字為語意必要，視為已審核不標例外
@@ -224,11 +228,11 @@ def parse_ics(raw: str) -> tuple[dict, list[dict]]:
     text = unfold(raw)
 
     def cal_prop(name: str) -> str:
-        m = re.search(rf"^{name}[;:]([^\r\n]*)", text, re.M)
+        m = re.search(rf"^{name}[;:]([^\r\n]*)", text, re.MULTILINE)
         return m.group(1).partition(":")[2] if m and ":" in m.group(1) else (m.group(1) if m else "")
 
     events = []
-    for block in re.findall(r"BEGIN:VEVENT(.*?)END:VEVENT", text, re.S):
+    for block in re.findall(r"BEGIN:VEVENT(.*?)END:VEVENT", text, re.DOTALL):
         props = parse_props(block)
         if "DTSTART" not in props or "SUMMARY" not in props:
             continue
@@ -244,8 +248,7 @@ def parse_ics(raw: str) -> tuple[dict, list[dict]]:
             end = parse_date(dtend) - timedelta(days=1) if "T" not in dtend else parse_date(dtend)
         else:
             end = start
-        if end < start:
-            end = start
+        end = max(end, start)
         events.append(
             {
                 "uid": props.get("UID", ""),

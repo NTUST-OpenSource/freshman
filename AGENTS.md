@@ -60,6 +60,7 @@
 ## 測試
 
 - `npm run check`：astro check
+- `npm run lint`：ESLint、Stylelint、Prettier；Python 用 `uv run ruff check .` 與 `uv run ruff format --check .`。`npm run format` 會以 Prettier 重排，Markdown 與 `docs/` 不在範圍內
 - `npm test`：Vitest，`src/plugins`、`src/lib` 覆蓋率不得低於 90%
 - `uv run pytest`：`scripts/parse_ics.py` 與行事曆資料契約，覆蓋率不得低於 90%
 - `npm run check:dist`：檢查 `dist` 的 CSP hash、站內連結與錨點，並跑 html-validate

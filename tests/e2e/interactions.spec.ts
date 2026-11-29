@@ -121,7 +121,8 @@ test.describe('article content', () => {
   });
 
   test('mermaid lays out the same with reduced motion', async ({ page, context }) => {
-    const viewBox = (p: typeof page) => p.locator('pre.mermaid[data-processed] svg[viewBox]').first().getAttribute('viewBox');
+    const viewBox = (p: typeof page) =>
+      p.locator('pre.mermaid[data-processed] svg[viewBox]').first().getAttribute('viewBox');
     await page.goto('/article/transportation/');
     const reduced = await context.newPage();
     await reduced.emulateMedia({ reducedMotion: 'reduce' });

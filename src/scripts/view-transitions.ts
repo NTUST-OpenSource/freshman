@@ -14,10 +14,7 @@ document.addEventListener('click', (e) => {
   if (link.origin !== location.origin || link.pathname !== location.pathname) return;
   document.documentElement.classList.add('scroll-smooth');
   clearTimeout(smoothScrollTimer);
-  smoothScrollTimer = window.setTimeout(
-    () => document.documentElement.classList.remove('scroll-smooth'),
-    1200,
-  );
+  smoothScrollTimer = window.setTimeout(() => document.documentElement.classList.remove('scroll-smooth'), 1200);
 });
 
 // the page leaves hit-testing during a transition and clicks land on <html>
@@ -46,11 +43,7 @@ function mirrorHeaderHover() {
   let overAny = false;
   for (const el of targets) {
     const r = el.getBoundingClientRect();
-    const over =
-      lastMouseX >= r.left &&
-      lastMouseX <= r.right &&
-      lastMouseY >= r.top &&
-      lastMouseY <= r.bottom;
+    const over = lastMouseX >= r.left && lastMouseX <= r.right && lastMouseY >= r.top && lastMouseY <= r.bottom;
     el.classList.toggle('vt-hover', over);
     overAny = overAny || over;
   }
@@ -86,10 +79,7 @@ document.addEventListener('click', async (e) => {
   } catch {
     /* an interrupted transition rejects finished; the hit test still runs */
   }
-  document
-    .elementFromPoint(e.clientX, e.clientY)
-    ?.closest<HTMLAnchorElement>('a[href]')
-    ?.click();
+  document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLAnchorElement>('a[href]')?.click();
 });
 
 // swallow links to the current page so navigation and the transition do not re-run;

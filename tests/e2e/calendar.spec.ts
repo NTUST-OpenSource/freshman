@@ -216,7 +216,12 @@ test.describe('touch', () => {
       const fit = await page.evaluate(() => {
         const pop = document.getElementById('cal-pop')!;
         const r = pop.getBoundingClientRect();
-        return { left: r.left, right: r.right, scroll: pop.scrollWidth - pop.clientWidth, page: document.documentElement.scrollWidth };
+        return {
+          left: r.left,
+          right: r.right,
+          scroll: pop.scrollWidth - pop.clientWidth,
+          page: document.documentElement.scrollWidth,
+        };
       });
       expect(fit.left).toBeGreaterThanOrEqual(0);
       expect(fit.right).toBeLessThanOrEqual(width);
