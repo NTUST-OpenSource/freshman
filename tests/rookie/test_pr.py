@@ -51,3 +51,60 @@ def test_the_check_run_is_picked_by_app_not_by_name(monkeypatch):
     ]
     monkeypatch.setattr(pr, "run", lambda _cmd: json.dumps({"check_runs": runs}))
     assert pr.greptile_check(pr.REPO, HEAD)["status"] == "in_progress"
+
+
+class FakeClock:
+    def __init__(self):
+        self.now = 0.0
+
+    def monotonic(self):
+        return self.now
+
+    def sleep(self, seconds):
+        self.now += seconds
+
+
+def watch(monkeypatch, polls, reacting=False, max_polls=60):
+    clock = FakeClock()
+    seen = []
+
+    def fake_status(*_):
+        current = polls(clock.now)
+        seen.append((clock.now, current["head"]))
+        return {"score": "none", "unresolved": 0, "threads": [], **current}
+
+    monkeypatch.setattr(pr, "time", clock)
+    monkeypatch.setattr(pr, "status", fake_status)
+    monkeypatch.setattr(pr, "greptile_reacting", lambda *_: reacting)
+    args = pr.argparse.Namespace(repo=pr.REPO, pr=1, watch=True, interval=30, max=max_polls, grace=30)
+    return pr.cmd_status(args), seen
+
+
+def test_watch_stops_when_greptile_never_starts(monkeypatch, capsys):
+    code, seen = watch(monkeypatch, lambda _now: {"head": HEAD, "check": "absent/none"})
+    assert code == 3
+    assert "ABSENT" in capsys.readouterr().out
+    assert seen[-1][0] == 30
+    assert len(seen) > 2
+
+
+def test_watch_waits_while_greptile_reacts(monkeypatch):
+    code, _ = watch(monkeypatch, lambda _now: {"head": HEAD, "check": "absent/none"}, reacting=True, max_polls=5)
+    assert code == 4
+
+
+def test_watch_waits_once_the_check_run_starts(monkeypatch):
+    code, _ = watch(monkeypatch, lambda _now: {"head": HEAD, "check": "in_progress/none"}, max_polls=5)
+    assert code == 4
+
+
+def test_a_new_head_gets_its_own_grace(monkeypatch):
+    def polls(now):
+        if now < 120:
+            return {"head": "old", "check": "in_progress/none"}
+        return {"head": "new", "check": "absent/none"}
+
+    code, seen = watch(monkeypatch, polls)
+    assert code == 3
+    first_new = next(t for t, head in seen if head == "new")
+    assert seen[-1][0] - first_new == 30
