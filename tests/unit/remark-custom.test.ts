@@ -124,16 +124,18 @@ describe('tabs', () => {
     expect(html).toContain('name="tabs-1"');
   });
 
-  test('markdown.css has a selected-tab rule for every tab the plugin allows', () => {
+  test('markdown.css shows the panel of every tab the plugin allows', () => {
     const css = fs.readFileSync('src/styles/markdown.css', 'utf8');
-    const indices = [...css.matchAll(/\.tabs:has\(> \.tabs__radio:nth-of-type\((\d+)\):checked\)/g)].map((m) =>
-      Number(m[1]),
-    );
-    expect([...new Set(indices)].sort((x, y) => x - y)).toEqual(Array.from({ length: MAX_TABS }, (_, i) => i + 1));
+    const shown = [
+      ...css.matchAll(
+        /\.tabs:has\(> \.tabs__radio:nth-of-type\((\d+)\):checked\) :is\(\.tabs__label:nth-of-type\(\1\), \.tabs__panel:nth-of-type\(\1\)\)/g,
+      ),
+    ].map((m) => Number(m[1]));
+    expect(shown).toEqual(Array.from({ length: MAX_TABS }, (_, i) => i + 1));
   });
 
   test('refuses a seventh tab', async () => {
-    const seven = Array.from({ length: 7 }, (_, i) => `:::tab\n${i}\n:::`).join('\n');
+    const seven = Array.from({ length: MAX_TABS + 1 }, (_, i) => `:::tab\n${i}\n:::`).join('\n');
     await expect(render(`::::tabs\n${seven}\n::::`)).rejects.toThrow('最多 6 個分頁');
   });
 
