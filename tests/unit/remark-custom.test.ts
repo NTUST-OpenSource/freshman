@@ -1,4 +1,6 @@
+import fs from 'node:fs';
 import { describe, expect, test } from 'vitest';
+import { MAX_TABS } from '../../src/plugins/remark-custom.mjs';
 import { render, renderInProduction } from './render';
 
 describe('callouts', () => {
@@ -120,6 +122,14 @@ describe('tabs', () => {
     const html = await render('::::tabs\nstray\n:::tab\nA\n:::\n::::\n\n::::tabs\n:::tab\nB\n:::\n::::');
     expect(html).toMatch(/^<div class="tabs"><p>stray<\/p><input/);
     expect(html).toContain('name="tabs-1"');
+  });
+
+  test('markdown.css has a selected-tab rule for every tab the plugin allows', () => {
+    const css = fs.readFileSync('src/styles/markdown.css', 'utf8');
+    const indices = [...css.matchAll(/\.tabs:has\(> \.tabs__radio:nth-of-type\((\d+)\):checked\)/g)].map((m) =>
+      Number(m[1]),
+    );
+    expect([...new Set(indices)].sort((x, y) => x - y)).toEqual(Array.from({ length: MAX_TABS }, (_, i) => i + 1));
   });
 
   test('refuses a seventh tab', async () => {
