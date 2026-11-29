@@ -23,7 +23,6 @@ def test_parsed_calendar_is_well_formed(path: Path) -> None:
     events = doc["events"]
     by_id = {e["id"]: e for e in events}
     assert len(by_id) == len(events), "event ids must be unique"
-    # a hand edit that breaks identities would only surface at the next sync
     assert len(parse_ics.identities(events, "正本")) == sum(not e.get("manual") for e in events)
 
     for e in events:

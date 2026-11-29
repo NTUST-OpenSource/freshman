@@ -57,7 +57,7 @@ from pathlib import Path
 
 
 def unfold(text: str) -> str:
-    """RFC 5545 折行還原：CRLF + 空白/TAB 開頭為接續行。"""
+    """RFC 5545 line unfolding: a line break followed by a space or tab continues the line."""
     return re.sub(r"\r?\n[ \t]", "", text)
 
 
@@ -89,7 +89,6 @@ def parse_props(block: str) -> dict:
 
 
 def split_title(title: str) -> list[str]:
-    """多事項標題拆分：先依「N.」編號標記（兩個以上才拆），再依內部「。」句號。"""
     segments = [s.strip() for s in re.split(r"(?<!\d)(?=\d+[.．])", title) if s.strip()]
     if len(segments) < 2:
         segments = [title]
@@ -99,33 +98,38 @@ def split_title(title: str) -> list[str]:
     return out or [title]
 
 
+FULLWIDTH_OFFSET = 0xFEE0
+
+
 def normalize_width(text: str) -> str:
-    """標點符號轉全形；數字與英文字母強制半形；空白維持。"""
     out = []
     for c in text:
         o = ord(c)
         if 0xFF10 <= o <= 0xFF19 or 0xFF21 <= o <= 0xFF3A or 0xFF41 <= o <= 0xFF5A:
-            out.append(chr(o - 0xFEE0))  # 全形數字/英文 → 半形
+            out.append(chr(o - FULLWIDTH_OFFSET))
         elif 0x21 <= o <= 0x7E and not c.isalnum():
-            out.append(chr(o + 0xFEE0))  # 半形標點 → 全形
+            out.append(chr(o + FULLWIDTH_OFFSET))
         else:
             out.append(c)
     return "".join(out)
 
 
 def normalize_title(text: str) -> str:
-    text = re.sub(r"^\s*\d+[.．]\s*", "", text)  # 殘留編號前綴（半形或全形句點）
+    text = re.sub(r"^\s*\d+[.．]\s*", "", text)
     text = re.sub(r"\s+", " ", text).strip()
-    text = text.rstrip("。.")  # 句尾句號
+    text = text.rstrip("。.")
     text = normalize_width(text).strip()
-    text = re.sub(r"\s+（", "（", text)  # 全形括號前空白
-    text = re.sub(r"(?<=[\u4e00-\u9fff])(?=\d)", " ", text)  # CJK與數字交界補半形空白
+    text = re.sub(r"\s+（", "（", text)
+    text = re.sub(r"(?<=[\u4e00-\u9fff])(?=\d)", " ", text)
     text = re.sub(r"(?<=\d)(?=[\u4e00-\u9fff])", " ", text)
-    return re.sub(r"\s*（至[^）]*止）", "", text).strip()  # 範圍字串（日期已存於 dates）
+    return re.sub(r"\s*（至[^）]*止）", "", text).strip()
+
+
+def nearest_date_preferring_later(candidates: list[date], anchor: date) -> date:
+    return min(candidates, key=lambda x: (abs((x - anchor).days), x < anchor))
 
 
 def extract_dates(text: str, anchor: date) -> list[str]:
-    """文字中的（民國年）月日 → ISO 日期；無年份者取距 anchor 最近的年份。"""
     found = []
     for m in re.finditer(r"(?:(\d{2,3})年)?(\d{1,2})月(\d{1,2})日", text):
         roc, month, day = m.groups()
@@ -140,8 +144,7 @@ def extract_dates(text: str, anchor: date) -> list[str]:
                         candidates.append(date(y, month, day))
                     except ValueError:
                         continue
-                # 距離平手時偏向不早於起日者（「（至…止）」的截止日不得推到過去）
-                d = min(candidates, key=lambda x: (abs((x - anchor).days), x < anchor))
+                d = nearest_date_preferring_later(candidates, anchor)
         except ValueError:
             continue
         iso = d.isoformat()
@@ -161,7 +164,6 @@ def find_exceptions(title: str) -> list[str]:
 
 HOLIDAY_RENAME = {"臺灣光復暨金門古寧頭大捷紀念日": "光復節"}
 
-# 事件類型 → 自動附加連結（僅填入 link 為空者，人工值優先）
 LINK_RULES = [
     (re.compile(r"(選課|加退選|退選)開始$"), ["https://courseselection.ntust.edu.tw/"]),
     (
@@ -173,14 +175,10 @@ LINK_RULES = [
     ),
 ]
 
-# 這些類別的數字為語意必要，視為已審核不標例外
 AUTO_REVIEWED = re.compile(r"校務會議|補上班|調整放假|彈性補充教學|補行上課|退 \d／\d 學雜費|學年度開始")
 
 
 def apply_house_rules(events: list[dict], year) -> None:
-    """定案的內容風格規則（使用者 2026-07 核准）：
-    學位考試去學期前綴、學年度開始帶年份、節日 display 縮寫、
-    學雜費 display 縮寫、特定類別自動視為已審核。"""
     for e in events:
         t = e["title"]
         t = re.sub(r"^第 ?\d+ ?學期 ?(?=研究生學位考試截止日$)", "", t)
@@ -244,7 +242,7 @@ def parse_ics(raw: str) -> tuple[dict, list[dict]]:
             )
         start = parse_date(dtstart)
         if dtend:
-            # DTEND 排他語意僅適用全日事件；DATE-TIME 的結束日直接取當日
+            # RFC 5545: an all-day DTEND is exclusive; a DATE-TIME DTEND falls on the end day itself
             end = parse_date(dtend) - timedelta(days=1) if "T" not in dtend else parse_date(dtend)
         else:
             end = start
@@ -286,29 +284,7 @@ def parse_ics(raw: str) -> tuple[dict, list[dict]]:
                 record["note"] = ev["description"]
             out.append(record)
 
-    # 「XX開始（至N截止/止）」→ 自動複製「XX結束」事件到截止日
-    for rec in list(out):
-        title = rec["title"]
-        dates = rec.get("dates", [])
-        if (
-            "開始" in title
-            and len(dates) == 1
-            and dates[0] != rec["start"]
-            and re.search(r"[（(]至[^）)]*止[）)]", rec["_titleRaw"])
-        ):
-            copy_title = title.replace("開始", "結束")
-            out.append(
-                make_record(
-                    rec["_titleRaw"],
-                    next_id(dates[0]),
-                    rec["uid"],
-                    dates[0],
-                    dates[0],
-                    copy_title,
-                    auto=True,
-                    _src=rec["id"],
-                )
-            )
+    out.extend(auto_end_copies(out, next_id))
 
     out.sort(key=lambda e: (e["start"], e["id"]))
     meta_range = {
@@ -330,8 +306,36 @@ def read_edited(path: Path) -> list[dict]:
     return events
 
 
+def auto_end_copies(records: list[dict], next_id) -> list[dict]:
+    copies = []
+    for rec in records:
+        dates = rec.get("dates", [])
+        if (
+            "開始" in rec["title"]
+            and len(dates) == 1
+            and dates[0] != rec["start"]
+            and re.search(r"[（(]至[^）)]*止[）)]", rec["_titleRaw"])
+        ):
+            copies.append(
+                make_record(
+                    rec["_titleRaw"],
+                    next_id(dates[0]),
+                    rec["uid"],
+                    dates[0],
+                    dates[0],
+                    rec["title"].replace("開始", "結束"),
+                    auto=True,
+                    _src=rec["id"],
+                )
+            )
+    return copies
+
+
+def item_number(event: dict) -> int:
+    return max(event.get("splitIndex", 0), 1)
+
+
 def identities(events: list[dict], side: str) -> dict[str, dict]:
-    """Map each event's identity to the event; manual events have none and are skipped."""
     upstream = side == "新 ics"
     by_id = {e["id"]: e for e in events}
     keyed: dict[str, dict] = {}
@@ -344,8 +348,7 @@ def identities(events: list[dict], side: str) -> dict[str, dict]:
         if not base.get("uid"):
             hint = "ics 缺 UID，無法比對，請人工處理" if upstream else "人工新增的事件請標上 manual: true"
             raise SystemExit(f"[sync] {side}：事件 {e['id']} 沒有 UID，{hint}")
-        # an unsplit entry is item 1, so it still matches when the school adds a second item
-        key = f"{base['uid']}#{max(base.get('splitIndex', 0), 1)}" + ("#end" if e.get("auto") else "")
+        key = f"{base['uid']}#{item_number(base)}" + ("#end" if e.get("auto") else "")
         if key in keyed:
             hint = "ics 可能有同 UID 的多筆事件（如 RECURRENCE-ID），" if upstream else ""
             raise SystemExit(f"[sync] {side}：事件身分 {key} 重複（{keyed[key]['id']}、{e['id']}），{hint}請人工處理")
@@ -354,10 +357,9 @@ def identities(events: list[dict], side: str) -> dict[str, dict]:
 
 
 def apply_manual_fields(rec: dict, o: dict) -> None:
-    # titleDisplay 若等同舊 title 視為自動對齊，交由重新對齊；不同者為人工指定
     if o.get("titleDisplay") and o["titleDisplay"] != o.get("title", ""):
         rec["titleDisplay"] = o["titleDisplay"]
-        rec.pop("exceptions", None)  # 人工客製顯示名亦視為已審核
+        rec.pop("exceptions", None)
     if o.get("note"):
         rec["note"] = o["note"]
     link = o.get("link")
@@ -370,21 +372,18 @@ def apply_manual_fields(rec: dict, o: dict) -> None:
 def keep_manual_title(rec: dict, o: dict, stats: dict) -> None:
     old_title = o.get("title", "")
     old_raw = o.get("_titleRaw", o.get("titleRaw", ""))
-    # 舊檔 _titleRaw 與新生成不同代表拆分方式改變，舊 title 不視為人工編輯
     if old_raw and old_raw != rec["_titleRaw"]:
         stats["rawChanged"].append(rec["id"])
         return
     if old_title and normalize_title(old_title) != rec["title"] and old_title != old_raw:
         rec["title"] = normalize_width(old_title.rstrip("。.")).strip()
         stats["titleKept"] += 1
-        rec.pop("exceptions", None)  # 人工改過即視為已審核
-    # 標題與人工檔一致且人工檔無例外 → 已審核狀態延續
+        rec.pop("exceptions", None)
     if rec["title"] == old_title and "exceptions" not in o:
         rec.pop("exceptions", None)
 
 
 def sync_manual(events: list[dict], edited_path: Path) -> dict:
-    """把舊版（人工編輯過）檔案的人工欄位與人工新增事件併入新生成結果。"""
     old = read_edited(edited_path)
     old_by_key = identities(old, "舊檔")
     stats = {"matched": 0, "titleKept": 0, "manualKept": [], "merged": [], "removed": [], "rawChanged": []}
@@ -429,6 +428,24 @@ def sync_manual(events: list[dict], edited_path: Path) -> dict:
     return stats
 
 
+def retitle_auto_copies(events: list[dict], pre_titles: dict[str, str]) -> None:
+    by_id = {e["id"]: e for e in events}
+    for e in events:
+        if not e.get("auto") or e["title"] != pre_titles.get(e["id"]):
+            continue
+        base = by_id.get(e.get("_src", ""))
+        if not base or "開始" not in base["title"]:
+            continue
+        expected = base["title"].replace("開始", "結束")
+        if e["title"] != expected:
+            e["title"] = expected
+            e.pop("exceptions", None)
+            if base["title"] == pre_titles.get(base["id"]):
+                exceptions = find_exceptions(expected)
+                if exceptions:
+                    e["exceptions"] = exceptions
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("input", type=Path, help="ics 檔案路徑")
@@ -443,27 +460,12 @@ def main() -> int:
     pre_titles = {e["id"]: e["title"] for e in events}
     sync_stats = sync_manual(events, args.sync) if args.sync else None
 
-    # auto 事件標題跟隨（可能被人工改過的）base 事件：base.title 開始→結束
-    by_id = {e["id"]: e for e in events}
-    for e in events:
-        if not e.get("auto") or e["title"] != pre_titles.get(e["id"]):
-            continue  # 無 sync 或 auto 標題已被人工改過 → 不動
-        base = by_id.get(e.get("_src", ""))
-        if not base or "開始" not in base["title"]:
-            continue
-        expected = base["title"].replace("開始", "結束")
-        if e["title"] != expected:
-            e["title"] = expected
-            e.pop("exceptions", None)
-            if base["title"] == pre_titles.get(base["id"]):
-                exceptions = find_exceptions(expected)
-                if exceptions:
-                    e["exceptions"] = exceptions
+    retitle_auto_copies(events, pre_titles)
 
     year_match = re.search(r"\d+", cal["calName"] or args.input.stem)
     apply_house_rules(events, int(year_match.group(0)) if year_match else None)
 
-    for e in events:  # titleDisplay 未指定者自動對齊 title
+    for e in events:
         if not e.get("titleDisplay"):
             e["titleDisplay"] = e["title"]
     cal_start = parse_date(cal["calStart"]).isoformat() if cal["calStart"] else min(e["start"] for e in events)
@@ -501,7 +503,6 @@ def main() -> int:
         args.output.write_text(text, encoding="utf-8")
     else:
         print(text)
-    # stdout carries the JSON, so the summary, including removed events, always goes to stderr
     print(msg, file=sys.stderr)
     return 0
 
