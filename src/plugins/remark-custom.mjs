@@ -1,11 +1,7 @@
 // 臺科懶人包自訂 Markdown 語法 → HTML 映射（規格見 docs/spec/SPEC.md）
-import fs from 'node:fs';
 import { visit } from 'unist-util-visit';
+import { readArticleMeta } from '../lib/articles.mjs';
 import { DEPTS } from '../lib/depts.mjs';
-
-// 以本檔位置定位（cwd 無關）；wikilink 驗證＝frontmatter slug 且排除 draft，
-// 與路由（[slug].astro 的 getStaticPaths）同一套規則，不快取以免 dev 新增文章後誤報
-const ARTICLES_DIR = new URL('../content/articles/', import.meta.url);
 
 const CALLOUT_TYPES = {
   info: '補充',
@@ -34,16 +30,10 @@ function takeLabel(node) {
   return null;
 }
 
+// drafts get no page in a production build, so linking to one is a dead link;
+// not cached so an article added during dev resolves without a restart
 function articleSlugs() {
-  const slugs = new Set();
-  for (const f of fs.readdirSync(ARTICLES_DIR)) {
-    if (!f.endsWith('.md')) continue;
-    const fm = fs.readFileSync(new URL(f, ARTICLES_DIR), 'utf8').split(/^---$/m)[1] ?? '';
-    if (/^draft:\s*true\b/m.test(fm)) continue; // prod 不出該頁，連向它就是死鏈
-    const m = fm.match(/^slug:\s*["']?([\w-]+)/m);
-    if (m) slugs.add(m[1]);
-  }
-  return slugs;
+  return new Set(readArticleMeta().filter((a) => !a.draft).map((a) => a.slug));
 }
 
 export function remarkCustom() {
@@ -52,10 +42,16 @@ export function remarkCustom() {
   return (tree, file) => {
     // --- 行內自訂文法：[[wikilink]] 與 ==mark== ---
     // 連結文字內仍解析 ==mark==，僅 wikilink 保持字面（避免巢狀連結）
+    const inLink = new WeakSet();
+    // a card renders as a link too
+    const linkish = (n) => n.type === 'link' || n.type === 'linkReference' || (n.type === 'leafDirective' && n.name === 'card');
+    visit(tree, linkish, (link) => visit(link, 'text', (t) => void inLink.add(t)));
     visit(tree, 'text', (node, index, parent) => {
       if (!parent) return;
-      const parts = splitInline(node.value, file, { wikilink: parent.type !== 'link' });
-      if (parts) parent.children.splice(index, 1, ...parts);
+      const parts = splitInline(node.value, file, { wikilink: !inLink.has(node) });
+      if (!parts) return;
+      parent.children.splice(index, 1, ...parts);
+      return index + parts.length; // splitInline already handled what nests inside the pieces
     });
 
     // --- directive 映射 ---
@@ -70,7 +66,7 @@ export function remarkCustom() {
     function container(node) {
       const attrs = node.attributes ?? {};
       const type = node.name === 'critical' ? 'fatal' : node.name; // critical 為 fatal 別名
-      if (type in CALLOUT_TYPES) {
+      if (Object.hasOwn(CALLOUT_TYPES, type)) {
         const label = takeLabel(node);
         node.data = { hName: 'aside', hProperties: { className: ['callout', `callout--${type}`] } };
         node.children.unshift(
@@ -140,7 +136,8 @@ export function remarkCustom() {
           domain = url.hostname;
           external = true;
         } catch {
-          if (!href.startsWith('/')) return unknown(node); // 僅接受絕對 URL 或站內路徑
+          // a site path must stay on this site after the browser drops tabs and newlines and reads //host or /\host
+          if (!href.startsWith('/') || URL.parse(href, 'https://site.invalid')?.host !== 'site.invalid') return unknown(node);
         }
         const title = node.children.length ? [...node.children] : [text(domain || href)];
         const img = (attrs.img ?? '').trim();
@@ -300,10 +297,13 @@ function splitInline(value, file, opts = { wikilink: true }) {
         if (!articleSlugs().has(slug)) {
           throw new Error(`[wikilink] 找不到文章 "${slug}"（於 ${file.path ?? '未知檔案'}）`);
         }
-        parts.push({ type: 'link', url: `/article/${slug}/`, children: [text(m[2]?.trim() || slug)] });
+        const label = m[2]?.trim() || slug;
+        // a link may not hold another link, so its label only takes marks
+        const children = splitInline(label, file, { wikilink: false }) ?? [text(label)];
+        parts.push({ type: 'link', url: `/article/${slug}/`, children });
       }
     } else {
-      parts.push({ type: 'emphasis', data: { hName: 'mark' }, children: [text(m[3])] });
+      parts.push({ type: 'emphasis', data: { hName: 'mark' }, children: splitInline(m[3], file, opts) ?? [text(m[3])] });
     }
     last = m.index + m[0].length;
   }

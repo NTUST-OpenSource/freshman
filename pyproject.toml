@@ -11,6 +11,6 @@ dev = ["pytest>=8", "pytest-cov>=6"]
 package = false
 
 [tool.pytest.ini_options]
-testpaths = ["tests/calendar"]
-pythonpath = ["scripts"]
+testpaths = ["tests/calendar", "tests/rookie"]
+pythonpath = ["scripts", ".claude/skills/rookie"]
 addopts = "--cov=parse_ics --cov-branch --cov-report=term-missing --cov-fail-under=90"

@@ -686,11 +686,6 @@
   margin-top: 0.55em;
 }
 
-/* 顯隱規則：新增系別時在此擴充對應行 */
-html:not([data-dept='csie']) [data-dept-only='csie'] {
-  display: none;
-}
-
 /* ---- 程式碼區塊 ---- */
 .md pre.astro-code {
   position: relative;
