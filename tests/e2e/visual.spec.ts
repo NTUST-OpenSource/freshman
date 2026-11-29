@@ -22,11 +22,9 @@ test('home page', async ({ page }) => {
   await expect(page).toHaveScreenshot('home.png', { animations: 'disabled', mask: [page.locator('#cal-today')] });
 });
 
-// prototype carries every Markdown component the site renders
 test('prototype article', async ({ page }) => {
   await page.goto('/article/prototype/', { waitUntil: 'networkidle' });
   await expect(page.locator('pre.mermaid[data-processed] svg[viewBox]').first()).toBeVisible();
-  // a first visit shows the department hint after a delay; the baseline has it shown
   await expect(page.locator('#dept-hint')).toHaveClass(/dept-hint--show/);
   await settleMedia(page);
   await expect(page).toHaveScreenshot('prototype.png', {

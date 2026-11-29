@@ -27,14 +27,12 @@ async function dayWithLink(page: Page) {
   return page.locator(`[data-date="${date}"]`);
 }
 
-// the calendar slides in, so coordinates read before cal-in ends go stale
 async function settle(page: Page) {
   await expect(tabStop(page)).toHaveCount(1);
   await page.locator('aside.cal').evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
 }
 
 test.beforeEach(async ({ page }) => {
-  // the display window and the next event move with the date
   await page.clock.setFixedTime(new Date('2026-11-29T04:00:00Z'));
   await page.goto('/');
   await settle(page);
@@ -96,7 +94,6 @@ test.describe('pointer', () => {
     const at = await centre(day);
     await page.mouse.click(at.x, at.y);
     await expect(shown(page)).toBeVisible();
-    // the day scales and the popup slides in, so measure once both transitions end
     const mid = async (l: Locator) => {
       await l.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
       const box = (await l.boundingBox())!;
