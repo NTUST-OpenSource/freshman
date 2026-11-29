@@ -137,10 +137,18 @@ def greptile_check(repo: str, sha: str) -> dict[str, Any] | None:
 def greptile_reacting(repo: str, pr: int) -> bool:
     # Greptile puts eyes on the pull request while it reviews and swaps them for
     # +1 when done; a +1 may be left from an earlier head, so only eyes count.
-    reactions = json.loads(run(["gh", "api", f"repos/{repo}/issues/{pr}/reactions?per_page=100"]))
-    return any(
-        r.get("content") == "eyes" and (r.get("user") or {}).get("login") == f"{GREPTILE}[bot]" for r in reactions
+    lines = run(
+        [
+            "gh",
+            "api",
+            "--paginate",
+            f"repos/{repo}/issues/{pr}/reactions?per_page=100",
+            "--jq",
+            ".[] | {content, login: .user.login}",
+        ]
     )
+    reactions = [json.loads(line) for line in lines.splitlines() if line]
+    return any(r.get("content") == "eyes" and r.get("login") == f"{GREPTILE}[bot]" for r in reactions)
 
 
 def score_of(node: dict[str, Any], stamp: str, head: str) -> tuple[str, str] | None:

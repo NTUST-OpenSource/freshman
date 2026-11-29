@@ -115,9 +115,20 @@ def test_a_new_head_gets_its_own_grace(monkeypatch):
     [("greptile-apps[bot]", "eyes", True), ("greptile-apps[bot]", "+1", False), ("greptile-apps", "eyes", False)],
 )
 def test_only_greptile_eyes_count_as_reviewing(monkeypatch, login, content, reacting):
-    reactions = [{"user": {"login": login, "type": "Bot"}, "content": content}]
-    monkeypatch.setattr(pr, "run", lambda _cmd: json.dumps(reactions))
+    monkeypatch.setattr(pr, "run", lambda _cmd: json.dumps({"content": content, "login": login}))
     assert pr.greptile_reacting(pr.REPO, 1) is reacting
+
+
+def test_eyes_on_a_later_page_count(monkeypatch):
+    others = [{"content": "+1", "login": f"user{n}"} for n in range(150)]
+    lines = [json.dumps(r) for r in [*others, {"content": "eyes", "login": "greptile-apps[bot]"}]]
+
+    def fake_run(cmd):
+        assert "--paginate" in cmd
+        return "\n".join(lines)
+
+    monkeypatch.setattr(pr, "run", fake_run)
+    assert pr.greptile_reacting(pr.REPO, 1)
 
 
 def test_an_error_is_not_mistaken_for_absent(monkeypatch):
