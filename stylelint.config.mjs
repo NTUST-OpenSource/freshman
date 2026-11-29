@@ -30,4 +30,11 @@ export default {
     'custom-property-empty-line-before': null,
     'declaration-empty-line-before': null,
   },
+  overrides: [
+    {
+      // Base.astro fills its department <style> through set:html, so the source is empty
+      files: ['src/layouts/Base.astro'],
+      rules: { 'no-empty-source': null },
+    },
+  ],
 };
