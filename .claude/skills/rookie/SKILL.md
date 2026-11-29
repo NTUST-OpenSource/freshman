@@ -111,6 +111,6 @@ npm run build
 3. 改完 commit、push 到同一分支，`--watch` 會接著印新分數
 4. 修好的與判定為誤判的，都用 `pr.py resolve <PR> --thread ID --reply "說明"` 回覆並收掉
 
-`--watch` 看到新的 head 後，若 30 秒內 Greptile 既沒有建立 check run，也沒有在 PR 加上 eyes 表情，就印出 `ABSENT` 並以 exit 3 結束，不再空等。常見原因是 Greptile 用量已達上限，或是在這個 PR 開好之後才安裝。這時跑一次 `pr.py trigger <PR>` 再 watch；仍是 `ABSENT`，就告訴使用者這一版沒有 Greptile 審查。
+`--watch` 看到新的 head 後，若 30 秒內 Greptile 既沒有建立 check run，也沒有在 PR 加上 eyes 表情，就印出 `ABSENT` 並以 exit 5 結束，不再空等。常見原因是 Greptile 用量已達上限，或是在這個 PR 開好之後才安裝。這時跑一次 `pr.py trigger <PR>` 再 watch；仍是 `ABSENT`，就告訴使用者這一版沒有 Greptile 審查。
 
 最後把 Issue 與 PR 兩個網址交給使用者。

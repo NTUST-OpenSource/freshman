@@ -31,6 +31,7 @@ BASE = "dev"
 REVIEWER = "xinshoutw"
 GREPTILE = "greptile-apps"
 GRACE_POLL_SECONDS = 5
+EXIT_ABSENT = 5
 
 SCORE_RE = re.compile(r"confidence score[^0-9]*([0-9]+)\s*/\s*5", re.IGNORECASE)
 TAG_RE = re.compile(r"<[^>]*>")
@@ -204,7 +205,7 @@ def cmd_status(args: argparse.Namespace) -> int:
         absent = current["check"].startswith("absent/") and not greptile_reacting(args.repo, args.pr)
         if absent and waited >= args.grace:
             print(f"ABSENT: Greptile did not start on {head[:8]} within {args.grace}s", flush=True)
-            return 3
+            return EXIT_ABSENT
         if poll < args.max - 1:
             time.sleep(min(args.interval, GRACE_POLL_SECONDS) if absent else args.interval)
     print("TIMEOUT", flush=True)

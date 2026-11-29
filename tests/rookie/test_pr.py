@@ -82,7 +82,7 @@ def watch(monkeypatch, polls, reacting=False, max_polls=60):
 
 def test_watch_stops_when_greptile_never_starts(monkeypatch, capsys):
     code, seen = watch(monkeypatch, lambda _now: {"head": HEAD, "check": "absent/none"})
-    assert code == 3
+    assert code == pr.EXIT_ABSENT
     assert "ABSENT" in capsys.readouterr().out
     assert seen[-1][0] == 30
     assert len(seen) > 2
@@ -105,6 +105,25 @@ def test_a_new_head_gets_its_own_grace(monkeypatch):
         return {"head": "new", "check": "absent/none"}
 
     code, seen = watch(monkeypatch, polls)
-    assert code == 3
+    assert code == pr.EXIT_ABSENT
     first_new = next(t for t, head in seen if head == "new")
     assert seen[-1][0] - first_new == 30
+
+
+@pytest.mark.parametrize(
+    ("login", "content", "reacting"),
+    [("greptile-apps[bot]", "eyes", True), ("greptile-apps[bot]", "+1", False), ("greptile-apps", "eyes", False)],
+)
+def test_only_greptile_eyes_count_as_reviewing(monkeypatch, login, content, reacting):
+    reactions = [{"user": {"login": login, "type": "Bot"}, "content": content}]
+    monkeypatch.setattr(pr, "run", lambda _cmd: json.dumps(reactions))
+    assert pr.greptile_reacting(pr.REPO, 1) is reacting
+
+
+def test_an_error_is_not_mistaken_for_absent(monkeypatch):
+    def broken(*_):
+        raise RuntimeError("HTTP 502")
+
+    monkeypatch.setattr(pr, "status", broken)
+    monkeypatch.setattr(pr.sys, "argv", ["pr.py", "status", "1", "--watch"])
+    assert pr.main() != pr.EXIT_ABSENT
