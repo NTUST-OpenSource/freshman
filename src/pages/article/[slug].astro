@@ -30,7 +30,6 @@ const articleLd = {
   image: new URL('/og.png', Astro.site).toString(),
   publisher: { '@type': 'Organization', name: '臺科新生懶人包', url: Astro.site?.toString() },
 };
-// 麵包屑讓 SERP 顯示「臺科新生懶人包 › 選課 › 選課」而非裸網址；分類無獨立頁面，故只兩層
 const breadcrumbLd = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
@@ -48,7 +47,7 @@ const breadcrumbLd = {
   ogType="article"
   modified={article.data.updated}
 >
-  {/* < 跳脫：內容含 </script> 也不會截斷資料塊 */}
+  {/* < is escaped so a </script> in the content cannot end the data block */}
   <script type="application/ld+json" is:inline set:html={JSON.stringify(articleLd).replace(/</g, '\\u003c')} />
   <script type="application/ld+json" is:inline set:html={JSON.stringify(breadcrumbLd).replace(/</g, '\\u003c')} />
   <div class={`article-layout cat-${article.data.category}`}>
@@ -112,15 +111,16 @@ const breadcrumbLd = {
         fnPop.style.top = `${top}px`;
         requestAnimationFrame(() => fnPop.classList.add('fn-pop--show'));
       };
-      // delay：移出後的寬限期（讓游標能移到 popup 上）；捲動隱藏時傳 0 立即淡出
-      const hide = (delay = 130) => {
+      const HOVER_GRACE_MS = 130;
+      const FADE_MS = 170;
+      const hide = (delay = HOVER_GRACE_MS) => {
         clearTimeout(fnTimer);
         fnTimer = window.setTimeout(() => {
-          fnPop.classList.remove('fn-pop--show'); // 觸發淡出
-          fnFadeTimer = window.setTimeout(() => (fnPop.hidden = true), 170); // 等淡出跑完再 hidden
+          fnPop.classList.remove('fn-pop--show');
+          fnFadeTimer = window.setTimeout(() => (fnPop.hidden = true), FADE_MS);
         }, delay);
       };
-      fnPopHide = hide; // 供模組層 scroll 監聽呼叫當前頁的 hide
+      fnPopHide = hide;
 
       for (const ref of refs) {
         ref.addEventListener('pointerenter', () => show(ref));
@@ -128,7 +128,6 @@ const breadcrumbLd = {
         ref.addEventListener('focus', () => show(ref));
         ref.addEventListener('blur', () => hide());
       }
-      // 移到 popup 上維持顯示（含淡出途中救回）
       fnPop.addEventListener('pointerenter', () => {
         clearTimeout(fnTimer);
         clearTimeout(fnFadeTimer);
@@ -138,7 +137,6 @@ const breadcrumbLd = {
       fnPop.addEventListener('pointerleave', () => hide());
     }
 
-    // 捲動即隱藏註腳預覽（走 hide 淡出）：fn-pop 為 fixed 定位，參考點捲走後不會觸發 pointerleave
     window.addEventListener(
       'scroll',
       () => {

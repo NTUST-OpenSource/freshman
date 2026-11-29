@@ -1,26 +1,19 @@
-/* 設計 tokens — 臺科紅 × 北捷路線色系統（white mode） */
 :root {
-  /* 紙面與墨色 */
   --paper: oklch(98% 0.006 85);
   --surface: oklch(95.5% 0.009 85);
   --ink: oklch(24% 0.015 265);
   --ink-soft: oklch(46% 0.018 265);
   --line: oklch(88.5% 0.01 85);
-  --line-strong: oklch(63% 0.01 85); /* 互動元件外框：對 paper/surface 皆 >= 3:1 */
+  --line-strong: oklch(63% 0.01 85);
 
-  /* 品牌：臺科深紅 */
   --brand: oklch(46% 0.155 22);
   --on-brand: oklch(98.5% 0.008 85);
 
-  /* 分類色（北捷路線）：選課=松山新店綠、生活=板南藍、資訊=中和新蘆橘、其他=文湖棕
-     明度以 WCAG 對比校準：白字在色上與色字在 surface 上皆 >= 4.5:1 */
   --c-course: oklch(52% 0.115 155);
   --c-life: oklch(51% 0.115 255);
   --c-info: oklch(54.5% 0.125 55);
   --c-misc: oklch(50% 0.055 60);
 
-  /* 北捷路線色（文內路線圖）：四條與分類色同源，紅、黃另行校準到相同明度。
-     環狀線原色過亮，壓到 4.5:1 後偏橄欖金，可讀性優先於還原度 */
   --mrt-bl: var(--c-life);
   --mrt-r: oklch(52% 0.18 27);
   --mrt-g: var(--c-course);
@@ -28,19 +21,16 @@
   --mrt-br: var(--c-misc);
   --mrt-y: oklch(52.5% 0.11 108);
 
-  /* 語意色（callout） */
   --clr-tip: var(--c-course);
   --clr-info: var(--c-life);
   --clr-warning: oklch(62% 0.125 80);
+  --clr-warning-ink: oklch(55% 0.125 80);
   --clr-danger: oklch(52% 0.185 27);
   --clr-new: var(--brand);
 
-  /* 字型 */
-  /* Windows 無前三者，明確給正黑體，不靠系統字型連結亂猜 */
   --font-sans: 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', 'Helvetica Neue', system-ui, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-  /* 字級 */
   --text-body: 1.0625rem;
   --text-small: 0.875rem;
   --text-tiny: 0.78rem;
@@ -48,7 +38,6 @@
   --text-h2: 1.45rem;
   --text-h3: 1.15rem;
 
-  /* 節奏（圓角為核心設計語言） */
   --measure: 44rem;
   --radius-l: 22px;
   --radius: 14px;
@@ -57,4 +46,8 @@
   --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
 
   color-scheme: light;
+
+  --target-min: 1.5rem;
+  --z-header: 40;
+  --z-popover: 50;
 }

@@ -39,7 +39,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
-      # ruff and actionlint still run when an earlier step fails
       - if: ${{ !cancelled() }}
         uses: astral-sh/setup-uv@v10.4.0
       - if: ${{ !cancelled() }}
@@ -115,8 +114,6 @@ jobs:
           path: playwright-report
           retention-days: 7
 
-  # The image matches the installed Playwright, so screenshots render with the
-  # same browser build and fonts as scripts/update-visual-baselines.sh
   visual:
     needs: build
     runs-on: ubuntu-latest

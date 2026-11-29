@@ -20,9 +20,7 @@ export default {
         ],
       },
     ],
-    // styles are grouped by component, so a later, less specific selector is expected
     'no-descending-specificity': null,
-    // blank lines inside a block are left to the author
     'comment-empty-line-before': null,
     'custom-property-empty-line-before': null,
     'declaration-empty-line-before': null,

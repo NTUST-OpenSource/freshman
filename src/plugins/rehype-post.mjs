@@ -1,4 +1,3 @@
-// 渲染層後處理：表格橫向捲動包裝、圖片說明 figure 化、站內圖片標尺寸
 import fs from 'node:fs';
 import { visit } from 'unist-util-visit';
 
@@ -11,19 +10,11 @@ const PHRASING = new Set(
   ),
 );
 
-/**
- * 讀 public/ 下圖片的實際尺寸，供 <img width height> 使用（避免載入時版面位移）。
- * ponytail: 只解 webp／png 檔頭（本站content圖片就這兩種），其他格式回 null 不標尺寸，不擋 build。
- * @param {string} src 以 / 開頭的站內路徑
- */
+/** @param {string} src */
 function imageSize(src) {
   if (sizeCache.has(src)) return sizeCache.get(src);
-  let size = null;
-  try {
-    size = dimensions(fs.readFileSync(`./public${decodeURI(src)}`));
-  } catch {
-    // 檔案不存在或格式非預期：略過，交由瀏覽器處理
-  }
+  const file = `./public${decodeURI(src)}`;
+  const size = fs.statSync(file, { throwIfNoEntry: false })?.isFile() ? dimensions(fs.readFileSync(file)) : null;
   sizeCache.set(src, size);
   return size;
 }
@@ -43,12 +34,22 @@ export function dimensions(buf) {
   return buf.readUInt32BE(0) === 0x89504e47 ? { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) } : null;
 }
 
+function isCaptionedImage(node) {
+  const [only] = node.children;
+  return (
+    node.tagName === 'p' &&
+    node.children.length === 1 &&
+    only.type === 'element' &&
+    only.tagName === 'img' &&
+    Boolean(only.properties?.title)
+  );
+}
+
 export function rehypePost() {
   return (tree) => {
     visit(tree, 'element', (node, index, parent) => {
       if (!parent || index === undefined) return;
 
-      // 內容圖片一律延遲載入（未指定者）；文章圖皆在標題之下，無 LCP 疑慮
       if (node.tagName === 'img') {
         node.properties ??= {};
         node.properties.loading ??= 'lazy';
@@ -76,7 +77,6 @@ export function rehypePost() {
         return index; // revisit the label so the images inside it are processed
       }
 
-      // 表格 → 包一層橫向捲動容器（手機不爆版）；只跳過已包裝者，dept/tabs 等 div 容器內仍要包
       const parentCls = [].concat(parent.properties?.className ?? []);
       if (node.tagName === 'table' && !parentCls.includes('table-scroll')) {
         parent.children[index] = {
@@ -88,14 +88,7 @@ export function rehypePost() {
         return;
       }
 
-      // 段落內單一張帶 title 的圖 → <figure> + <figcaption>
-      if (
-        node.tagName === 'p' &&
-        node.children.length === 1 &&
-        node.children[0].type === 'element' &&
-        node.children[0].tagName === 'img' &&
-        node.children[0].properties?.title
-      ) {
+      if (isCaptionedImage(node)) {
         const img = node.children[0];
         const caption = String(img.properties.title);
         delete img.properties.title;

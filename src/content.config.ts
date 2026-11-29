@@ -21,9 +21,9 @@ const articles = defineCollection({
       order: z.number().default(99),
       updated: z.coerce.date(),
       draft: z.boolean().default(false),
-      noindex: z.boolean().default(false), // 上線但不進搜尋引擎（meta robots；sitemap 一併排除）
+      noindex: z.boolean().default(false),
     })
-    .strict(), // 未知欄位直接 build 失敗：darft 之類的筆誤不再靜默失效
+    .strict(),
 });
 
 export const collections = { articles };

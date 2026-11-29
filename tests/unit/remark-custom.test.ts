@@ -1,4 +1,6 @@
+import fs from 'node:fs';
 import { describe, expect, test } from 'vitest';
+import { MAX_TABS } from '../../src/plugins/remark-custom.mjs';
 import { render, renderInProduction } from './render';
 
 describe('callouts', () => {
@@ -122,9 +124,19 @@ describe('tabs', () => {
     expect(html).toContain('name="tabs-1"');
   });
 
-  test('refuses a seventh tab', async () => {
-    const seven = Array.from({ length: 7 }, (_, i) => `:::tab\n${i}\n:::`).join('\n');
-    await expect(render(`::::tabs\n${seven}\n::::`)).rejects.toThrow('最多 6 個分頁');
+  test('markdown.css shows the panel of every tab the plugin allows', () => {
+    const css = fs.readFileSync('src/styles/markdown.css', 'utf8');
+    const shown = [
+      ...css.matchAll(
+        /\.tabs:has\(> \.tabs__radio:nth-of-type\((\d+)\):checked\) :is\(\.tabs__label:nth-of-type\(\1\), \.tabs__panel:nth-of-type\(\1\)\)/g,
+      ),
+    ].map((m) => Number(m[1]));
+    expect(shown).toEqual(Array.from({ length: MAX_TABS }, (_, i) => i + 1));
+  });
+
+  test('refuses more tabs than MAX_TABS', async () => {
+    const seven = Array.from({ length: MAX_TABS + 1 }, (_, i) => `:::tab\n${i}\n:::`).join('\n');
+    await expect(render(`::::tabs\n${seven}\n::::`)).rejects.toThrow(`最多 ${MAX_TABS} 個分頁`);
   });
 
   test('a lone tab renders as a plain panel', async () => {

@@ -149,8 +149,7 @@ def status(repo: str, pr: int) -> dict[str, Any]:
     reviewed = (check or {}).get("status") == "completed" and (check or {}).get("conclusion") == "success"
 
     # The check is per head, but the summary is edited asynchronously, so the body
-    # carrying the score must name this head too. Failing that pairing leaves the
-    # score at none, which stalls rather than passing unreviewed work.
+    # carrying the score must name this head too.
     dated = [
         found
         for found in (
@@ -252,9 +251,6 @@ def cmd_open(args: argparse.Namespace) -> int:
         print(f"on {branch}: open a feature branch first", file=sys.stderr)
         return 2
 
-    # gh drops --reviewer for the pull request author without an error, so the
-    # request is only sent when the reviewer is somebody else. Resolved before
-    # the push so a lookup failure cannot leave a pushed branch with no PR.
     try:
         request_review = run(["gh", "api", "user", "--jq", ".login"]) != REVIEWER
     except RuntimeError:
@@ -285,8 +281,6 @@ def cmd_open(args: argparse.Namespace) -> int:
     out = run(cmd)
     print(out)
 
-    # gh can print notices alongside the URL, so the number comes from the last
-    # pull request URL in the output rather than from the last line.
     urls = PR_URL_RE.findall(out)
     if not urls:
         raise RuntimeError("could not read the pull request number from gh output")

@@ -26,7 +26,6 @@ async function fromApi() {
     .map((c) => ({ login: c.login, url: c.html_url }));
 }
 
-/* a failed write must not cost us the list we already hold */
 function writeCache(list) {
   try {
     fs.mkdirSync(path.dirname(CACHE), { recursive: true });
@@ -36,8 +35,6 @@ function writeCache(list) {
   }
 }
 
-/* an interrupted write leaves truncated JSON; throwing here would fail the build
-   the fallback exists to protect */
 function readCache() {
   try {
     return JSON.parse(fs.readFileSync(CACHE, 'utf8'));

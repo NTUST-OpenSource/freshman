@@ -283,7 +283,6 @@ def test_a_same_day_insertion_keeps_fields_on_their_own_event(tmp_path: Path) ->
     a = m.make_record("A開始（至1月2日止）", "d-1", "uid-a", "d", "d", "A開始")
     a_end = m.make_record("A開始（至1月2日止）", "e-1", "uid-a", "e", "e", "A結束", auto=True, _src="d-1")
     old = write_old(tmp_path, [{**a, "note": "A 的備註"}, {**a_end, "note": "A 結束的備註"}])
-    # upstream adds B earlier on the same day, so A moves from d-1 to d-2
     events = [
         m.make_record("B", "d-1", "uid-b", "d", "d", "B"),
         {**a, "id": "d-2"},
