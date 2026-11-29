@@ -12,7 +12,7 @@ GitHub 相關操作一律透過 `pr.py`（與本檔同目錄），它已處理�
 ```bash
 pr.py open --title T [--issue N] [--body B] [--label L]   # 建 PR 到 dev 並回報實際結果
 pr.py trigger <PR>                                        # 沒在跑才要求一次審查
-pr.py status <PR>  [--watch] [--interval 秒] [--max 次]    # 5/5 且零未解決留言才 exit 0
+pr.py status <PR>  [--watch] [--interval 秒] [--max 次] [--grace 秒]  # 5/5 且零未解決留言才 exit 0
 pr.py threads <PR>                                        # 列出未解決留言與其 thread id
 pr.py resolve <PR> --thread ID --reply "說明"              # 回覆並標記 resolved
 
@@ -111,6 +111,6 @@ npm run build
 3. 改完 commit、push 到同一分支，`--watch` 會接著印新分數
 4. 修好的與判定為誤判的，都用 `pr.py resolve <PR> --thread ID --reply "說明"` 回覆並收掉
 
-`check` 長時間停在 `absent`（例如審查工具是在這個 PR 開好之後才安裝的），跑 `pr.py trigger <PR>` 要求一次。
+`--watch` 看到新的 head 後，若 30 秒內 Greptile 既沒有建立 check run，也沒有在 PR 加上 eyes 表情，就印出 `ABSENT` 並以 exit 3 結束，不再空等。常見原因是 Greptile 用量已達上限，或是在這個 PR 開好之後才安裝。這時跑一次 `pr.py trigger <PR>` 再 watch；仍是 `ABSENT`，就告訴使用者這一版沒有 Greptile 審查。
 
 最後把 Issue 與 PR 兩個網址交給使用者。
