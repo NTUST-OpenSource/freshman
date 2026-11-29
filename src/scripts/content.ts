@@ -31,7 +31,6 @@ export function initCodeCopy() {
     btn.appendChild(icon);
     btn.addEventListener('click', async () => {
       try {
-        // the button sits inside pre, so copy from code to leave it out
         await navigator.clipboard.writeText(pre.querySelector('code')?.textContent ?? '');
         btn.classList.add('code-copy--done');
       } catch {
@@ -46,7 +45,6 @@ export function initCodeCopy() {
 export function initYt() {
   for (const a of document.querySelectorAll<HTMLAnchorElement>('a.yt[data-yt-id]')) {
     a.addEventListener('click', (e) => {
-      // hand modifier clicks back to the browser; the element is replaced, so no once
       if (e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
       const id = a.dataset.ytId;
@@ -61,7 +59,6 @@ export function initYt() {
   }
 }
 
-// Taipei metro line colors live in tokens.css; the edge label text is the line name
 const MRT_LINES: Record<string, string> = {
   板南線: '--mrt-bl',
   淡水信義線: '--mrt-r',
@@ -100,8 +97,6 @@ export async function initMermaid() {
     paintMrtLines();
   } catch (err) {
     console.error('[mermaid] render failed:', err);
-    // the placeholder hides the source until mermaid swaps in the svg, so hand it back
-    // here: without this the block stays an empty box whenever rendering falls over
     for (const pre of document.querySelectorAll('pre.mermaid:not([data-processed])')) {
       pre.setAttribute('data-mermaid-failed', '');
     }
@@ -119,7 +114,7 @@ function paintMrtLines() {
       const varName = MRT_LINES[labels[i].textContent?.trim() ?? ''];
       if (!varName) return;
       const color = `var(${varName})`;
-      path.style.stroke = color; // inline: the color varies per edge, themeCSS above is static
+      path.style.stroke = color;
       path.style.strokeWidth = '5px';
       const chip = labels[i].querySelector<HTMLElement>('p');
       if (chip) chip.style.color = color;

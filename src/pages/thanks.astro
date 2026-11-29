@@ -13,7 +13,6 @@ const contributors = await getContributors();
       <h1 class="thanks__h1">銘謝</h1>
     </header>
 
-    {/* Cloudflare rewrites mailto links and its decoder is blocked by the CSP, leaving [email protected] */}
     <Fragment set:html="<!--email_off-->" />
 
     <section class="thanks__section">
@@ -104,7 +103,6 @@ const contributors = await getContributors();
     line-height: 1.85;
   }
 
-  /* ---- GitHub contributor grid ---- */
   .gh {
     display: flex;
     flex-wrap: wrap;

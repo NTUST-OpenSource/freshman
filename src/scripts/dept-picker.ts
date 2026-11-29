@@ -1,11 +1,11 @@
-// registered once at module level; handlers look the element up by id
 let deptCloseTimer: number | undefined;
-function closeDeptMenu() {
+function closeDeptMenu({ immediate = false } = {}) {
   const menu = document.getElementById('dept-menu');
   if (!menu || menu.hidden) return;
   menu.classList.remove('dept-picker__menu--open');
   document.getElementById('dept-btn')?.setAttribute('aria-expanded', 'false');
-  deptCloseTimer = window.setTimeout(() => (menu.hidden = true), 170);
+  if (immediate) menu.hidden = true;
+  else deptCloseTimer = window.setTimeout(() => (menu.hidden = true), 170);
 }
 function openDeptMenu() {
   const menu = document.getElementById('dept-menu');
@@ -23,19 +23,14 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeDeptMenu();
 });
 
-// the persisted header must not carry an open menu into the next page
-document.addEventListener('astro:before-swap', () => {
-  closeDeptMenu();
-  const menu = document.getElementById('dept-menu');
-  if (menu) menu.hidden = true; // hide before the snapshot, without waiting for the fade
-});
+document.addEventListener('astro:before-swap', () => closeDeptMenu({ immediate: true }));
 
 export function initDeptPicker() {
   const deptBtn = document.getElementById('dept-btn');
   const deptMenu = document.getElementById('dept-menu');
   const deptLabel = document.getElementById('dept-btn-label');
   if (!deptBtn || !deptMenu || !deptLabel) return;
-  if (deptBtn.dataset.bound) return; // the header persists across navigation
+  if (deptBtn.dataset.bound) return;
   deptBtn.dataset.bound = '1';
 
   const options = [...deptMenu.querySelectorAll<HTMLElement>('[role="option"]')];
@@ -91,13 +86,13 @@ export function initDeptPicker() {
 export function initDeptHint() {
   const hint = document.getElementById('dept-hint');
   const btn = document.getElementById('dept-btn');
-  if (!hint || !btn || hint.dataset.bound) return; // header persists across navigation
+  if (!hint || !btn || hint.dataset.bound) return;
   hint.dataset.bound = '1';
   if (localStorage.getItem('dept') || localStorage.getItem('deptHintDone')) return;
 
   const dismissal = new AbortController();
   const dismiss = () => {
-    dismissal.abort(); // one teardown for every path that closes the hint
+    dismissal.abort();
     localStorage.setItem('deptHintDone', '1');
     hint.classList.remove('dept-hint--show');
     setTimeout(() => (hint.hidden = true), 200);
@@ -113,7 +108,6 @@ export function initDeptHint() {
     { signal },
   );
 
-  // the signal does not cancel timers, and the hint can be dismissed before it shows
   setTimeout(() => {
     if (signal.aborted) return;
     hint.hidden = false;

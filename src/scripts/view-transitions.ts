@@ -5,8 +5,6 @@ document.addEventListener('astro:after-swap', () => {
   document.documentElement.dataset.dept = localStorage.getItem('dept') || 'all';
 });
 
-// smooth scrolling only around an in-page anchor click; anything else, history
-// restoration included, lands instantly
 let smoothScrollTimer: number | undefined;
 document.addEventListener('click', (e) => {
   const link = (e.target as Element | null)?.closest?.('a[href*="#"]');
@@ -55,7 +53,6 @@ document.addEventListener('mousemove', (e) => {
   if (activeViewTransition) mirrorHeaderHover();
 });
 // a still mouse fires no mousemove, so mirror at both ends of the swap
-// the exit animation starts on click; the loader waits for the fetch and the exit
 document.addEventListener('astro:before-preparation', (e) => {
   mirrorHeaderHover();
   const ev = e as Event & { loader: () => Promise<void> };
@@ -71,7 +68,7 @@ document.addEventListener('astro:after-swap', () => {
 });
 document.addEventListener('click', async (e) => {
   if (e.target !== document.documentElement || !activeViewTransition) return;
-  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // modifier intent cannot be forwarded
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   const vt = activeViewTransition;
   vt.skipTransition();
   try {

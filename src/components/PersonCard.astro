@@ -84,7 +84,6 @@ const { name, github, email, founder = false } = Astro.props;
     line-height: 1.4;
   }
 
-  /* squared corner badge: only the outer corner follows the card radius */
   .person__tag {
     position: absolute;
     top: 0;
@@ -112,7 +111,6 @@ const { name, github, email, founder = false } = Astro.props;
     transition: color var(--dur) var(--ease);
   }
 
-  /* stretched to the card, so anywhere outside the mail link opens GitHub */
   .person__gh::after {
     content: '';
     position: absolute;
@@ -125,10 +123,10 @@ const { name, github, email, founder = false } = Astro.props;
   }
 
   .person__mail {
-    position: relative; /* lifts the link above the stretched GitHub overlay */
+    position: relative;
     z-index: 1;
     flex: none;
-    align-self: flex-end; /* clears the corner badge */
+    align-self: flex-end;
     display: inline-flex;
     margin-left: auto;
     padding: 0.35rem;
@@ -153,7 +151,6 @@ const { name, github, email, founder = false } = Astro.props;
     background: var(--brand);
   }
 
-  /* the badge overhangs the id column by about 1.2rem */
   .person--founder .person__name {
     padding-right: 1.5rem;
   }

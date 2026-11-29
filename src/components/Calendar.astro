@@ -1,6 +1,4 @@
 ---
-// 行事曆：三學年資料，client 依今天算「當學年 ±1」顯示窗口
-
 interface CalEvent {
   start: string;
   end: string;
@@ -15,7 +13,6 @@ interface Calendar {
   events: CalEvent[];
 }
 
-// the file name is the academic year; other JSON in the folder, such as drafts, is ignored
 const calendars = Object.entries(
   import.meta.glob<Calendar>('../../docs/calendar/parsed/*.json', { eager: true, import: 'default' }),
 )
@@ -26,7 +23,7 @@ const calendars = Object.entries(
 if (!calendars.length) throw new Error('docs/calendar/parsed/ has no {academic year}.json');
 const events = calendars.flatMap((c) => c.events);
 
-// 依日分組（跨日展開至每天）；同日同名去重——相鄰學年檔會重複收錄交界事件
+// adjacent academic-year files both list the events at their boundary, so same-day same-title events are deduped
 const byDay = new Map<string, CalEvent[]>();
 for (const ev of events) {
   const start = new Date(`${ev.start}T00:00:00Z`);
@@ -45,22 +42,27 @@ for (const [day, dayEvents] of byDay) {
   payload[day] = dayEvents.map((e) => ({ t: e.titleDisplay || e.title, n: e.note, l: e.link }));
 }
 
-// 合併月份範圍；calendarEnd 有排他月初與月末日兩種慣例，末日非 1 號時該月含入
 const starts = calendars.map((c) => c.meta.calendarStart).sort();
 const ends = calendars.map((c) => c.meta.calendarEnd).sort();
 const [sy, sm] = starts[0].split('-').map(Number);
-let [ey, em, ed] = ends[ends.length - 1].split('-').map(Number);
-if (ed > 1) [ey, em] = em === 12 ? [ey + 1, 1] : [ey, em + 1];
+const [ey, em] = monthAfterEnd(ends[ends.length - 1]);
 const months: { y: number; m: number }[] = [];
 for (let y = sy, m = sm; y < ey || (y === ey && m < em); m === 12 ? ((m = 1), y++) : m++) {
   months.push({ y, m });
+}
+
+// school files end on either the 1st of the month after or on the last day itself
+function monthAfterEnd(calendarEnd: string): [number, number] {
+  const [y, m, d] = calendarEnd.split('-').map(Number);
+  if (d === 1) return [y, m];
+  return m === 12 ? [y + 1, 1] : [y, m + 1];
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日'];
 
 function monthCells(y: number, m: number): (number | null)[] {
-  const lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7; // 週一起始
+  const lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
   const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const cells: (number | null)[] = [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
   while (cells.length % 7) cells.push(null);
@@ -74,7 +76,7 @@ const updatedLines = calendars
       year: 'numeric',
       month: 'long',
       day: 'numeric',
-      timeZone: 'Asia/Taipei', // build 機（CI 為 UTC）時區不可影響顯示日期
+      timeZone: 'Asia/Taipei',
     }),
   }))
   .sort((a, b) => b.year - a.year);
@@ -101,7 +103,6 @@ const updatedLines = calendars
         <h3 class="cal__month-title">
           {y} 年 {m} 月
         </h3>
-        {/* 無 role="grid"：缺 row/gridcell 子結構反而違反 ARIA，語意化 button 已足 */}
         <div class="cal__grid">
           {WEEKDAYS.map((w) => (
             <span class="cal__weekday">{w}</span>
@@ -146,7 +147,7 @@ const updatedLines = calendars
     回到今天
   </button>
 
-  {/* < 跳脫：ics 來源或人工欄位含 </script> 也不會截斷資料塊 */}
+  {/* < is escaped so a </script> in the ics or a hand-edited field cannot end the data block */}
   <script type="application/json" id="cal-data" is:inline set:html={JSON.stringify(payload).replace(/</g, '\\u003c')} />
 </aside>
 
@@ -175,8 +176,8 @@ const updatedLines = calendars
       const todayKey = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' }); // sv-SE prints YYYY-MM-DD
       const [todayY, todayM] = todayKey.split('-').map(Number);
 
-      // 顯示窗口：學年 8/1 起算，當學年 ±1
-      const ayStart = todayM >= 8 ? todayY : todayY - 1;
+      const ACADEMIC_YEAR_START_MONTH = 8;
+      const ayStart = todayM >= ACADEMIC_YEAR_START_MONTH ? todayY : todayY - 1;
       const windowFirst = `${ayStart - 1}-08`;
       const windowLast = `${ayStart + 2}-07`;
 
@@ -188,21 +189,18 @@ const updatedLines = calendars
         return inWindow;
       });
       if (!visible.length) {
-        // 資料與顯示窗口零交集（新學年 ics 未更新）：留提示而非整片空白
         const notice = document.createElement('p');
         notice.className = 'cal__empty';
         notice.textContent = '行事曆資料待更新';
         scroller.appendChild(notice);
       }
 
-      // 今天標記與過去日期降透明度
       for (const cell of document.querySelectorAll<HTMLElement>('.cal__cell[data-date]')) {
         const key = cell.dataset.date!;
         if (key < todayKey) cell.classList.add('cal__cell--past');
         else if (key === todayKey) cell.classList.add('cal__cell--today');
       }
 
-      // 捲至目標月份（窗外夾首尾）；預設 instant，避免初始定位沿用 smooth 變長距離動畫
       function scrollToMonth(key: string, behavior: ScrollBehavior = 'instant') {
         let target = visible[0];
         for (const s of visible) {
@@ -217,7 +215,6 @@ const updatedLines = calendars
         scrollToMonth(todayKey.slice(0, 7), reduced ? 'instant' : 'smooth');
       });
 
-      // 今天已在視窗內時隱藏「回到今天」
       const todayCell = document.querySelector<HTMLElement>('.cal__cell--today');
       if (todayCell) {
         new IntersectionObserver(
@@ -276,7 +273,6 @@ const updatedLines = calendars
         const r = cell.getBoundingClientRect();
         const pw = pop.offsetWidth;
         const ph = pop.offsetHeight;
-        // 優先顯示在行事曆卡片左側，空間不足時翻到右側，再夾回視窗內
         let left = r.left - pw - 12;
         let top = r.top + r.height / 2 - ph / 2;
         if (left < 8) left = r.right + 12;
@@ -411,7 +407,6 @@ const updatedLines = calendars
         owns: (target) => pop.contains(target) || !!target.closest('.cal__cell--event'),
       };
 
-      // ---- i 提示卡：點擊切換更新時間 ----
       infoBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         const open = infoCard.hidden;
@@ -422,7 +417,6 @@ const updatedLines = calendars
       console.error('[行事曆] 初始化失敗，互動功能停用：', err);
     }
   }
-  // document 監聽掛模組層一次，不隨每次進首頁累積
   function closeInfoCard() {
     const infoCard = document.getElementById('cal-info-card');
     if (!infoCard || infoCard.hidden) return;
@@ -486,8 +480,8 @@ const updatedLines = calendars
   }
 
   .cal__info-btn {
-    width: 1.5rem; /* 目標尺寸 >= 24px */
-    height: 1.5rem;
+    width: var(--target-min);
+    height: var(--target-min);
     border: none;
     background: none;
     padding: 0;
@@ -526,7 +520,7 @@ const updatedLines = calendars
 
   .cal__scroll {
     overflow-y: auto;
-    padding: 0 1.3rem 3.6rem; /* 底部留「回到今天」浮鈕高度，末排日格不被蓋住 */
+    padding: 0 1.3rem 3.6rem;
     scroll-behavior: smooth;
     flex: 1;
   }
@@ -551,7 +545,6 @@ const updatedLines = calendars
     position: sticky;
     top: 0;
     background: var(--paper);
-    /* 月份間距收進 sticky 白底內，避免標題上方出現透明縫隙讓日期露出 */
     padding-block: 1.3rem 0.35rem;
     z-index: 1;
   }
@@ -635,7 +628,7 @@ const updatedLines = calendars
     position: absolute;
     right: 1rem;
     bottom: 1rem;
-    z-index: 4; /* 高於月份標題的 sticky 白底 */
+    z-index: 4;
     display: flex;
     align-items: center;
     gap: 0.4em;
