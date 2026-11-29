@@ -30,7 +30,7 @@ function takeLabel(node) {
   return null;
 }
 
-// same rule as the routes: drafts have no page, so linking to one is a dead link;
+// drafts get no page in a production build, so linking to one is a dead link;
 // not cached so an article added during dev resolves without a restart
 function articleSlugs() {
   return new Set(readArticleMeta().filter((a) => !a.draft).map((a) => a.slug));
@@ -43,14 +43,15 @@ export function remarkCustom() {
     // --- 行內自訂文法：[[wikilink]] 與 ==mark== ---
     // 連結文字內仍解析 ==mark==，僅 wikilink 保持字面（避免巢狀連結）
     const inLink = new WeakSet();
-    visit(tree, ['link', 'linkReference'], (link) => visit(link, 'text', (t) => void inLink.add(t)));
+    // a card renders as a link too
+    const linkish = (n) => n.type === 'link' || n.type === 'linkReference' || (n.type === 'leafDirective' && n.name === 'card');
+    visit(tree, linkish, (link) => visit(link, 'text', (t) => void inLink.add(t)));
     visit(tree, 'text', (node, index, parent) => {
       if (!parent) return;
       const parts = splitInline(node.value, file, { wikilink: !inLink.has(node) });
       if (!parts) return;
-      // the split pieces are visited next, so they must stay marked as link text
-      if (inLink.has(node)) for (const part of parts) visit(part, 'text', (t) => void inLink.add(t));
       parent.children.splice(index, 1, ...parts);
+      return index + parts.length; // splitInline already handled what nests inside the pieces
     });
 
     // --- directive 映射 ---
@@ -135,8 +136,8 @@ export function remarkCustom() {
           domain = url.hostname;
           external = true;
         } catch {
-          // 僅接受絕對 URL 或站內路徑；// 與 /\ 開頭會被瀏覽器當成其他網域
-          if (!href.startsWith('/') || /^\/[/\\]/.test(href)) return unknown(node);
+          // a site path must stay on this site after the browser drops tabs and newlines and reads //host or /\host
+          if (!href.startsWith('/') || new URL(href, 'https://site.invalid').host !== 'site.invalid') return unknown(node);
         }
         const title = node.children.length ? [...node.children] : [text(domain || href)];
         const img = (attrs.img ?? '').trim();
@@ -296,10 +297,13 @@ function splitInline(value, file, opts = { wikilink: true }) {
         if (!articleSlugs().has(slug)) {
           throw new Error(`[wikilink] 找不到文章 "${slug}"（於 ${file.path ?? '未知檔案'}）`);
         }
-        parts.push({ type: 'link', url: `/article/${slug}/`, children: [text(m[2]?.trim() || slug)] });
+        const label = m[2]?.trim() || slug;
+        // a link may not hold another link, so its label only takes marks
+        const children = splitInline(label, file, { wikilink: false }) ?? [text(label)];
+        parts.push({ type: 'link', url: `/article/${slug}/`, children });
       }
     } else {
-      parts.push({ type: 'emphasis', data: { hName: 'mark' }, children: [text(m[3])] });
+      parts.push({ type: 'emphasis', data: { hName: 'mark' }, children: splitInline(m[3], file, opts) ?? [text(m[3])] });
     }
     last = m.index + m[0].length;
   }

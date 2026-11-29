@@ -18,7 +18,7 @@ describe('callouts', () => {
   test.each(['constructor', 'toString', 'hasOwnProperty'])(
     ':::%s is not a callout just because Object.prototype has it',
     async (name) => {
-      await expect(renderInProduction(`:::${name}\nx\n:::`)).rejects.toThrow();
+      await expect(renderInProduction(`:::${name}\nx\n:::`)).rejects.toThrow(`未定義語法 :::${name}`);
     },
   );
 
@@ -150,8 +150,17 @@ describe('card', () => {
     );
   });
 
-  test.each(['//evil.example/x', '/\\evil.example/x'])('a protocol-relative href %s is rejected', async (href) => {
-    await expect(renderInProduction(`::card{href="${href}"}`)).rejects.toThrow();
+  test.each(['//evil.example/x', '/\\evil.example/x', '/&#9;/evil.example/x', '/&#10;/evil.example/x'])(
+    'an href %s that a browser sends to another host is rejected',
+    async (href) => {
+      await expect(renderInProduction(`::card{href="${href}"}`)).rejects.toThrow('未定義語法 ::card');
+    },
+  );
+
+  test('a wikilink in a card label stays literal', async () => {
+    const html = await render('::card[see [[dorm]]]{href="/x"}');
+    expect(html).toContain('<span class="linkcard__title">see [[dorm]]</span>');
+    expect(html).not.toContain('/article/dorm/');
   });
 
   test('a link without a label is titled with its domain', async () => {
@@ -244,6 +253,17 @@ describe('wikilinks and marks', () => {
 
   test('a wikilink inside a mark inside link text stays literal', async () => {
     expect(await render('[a ==[[dorm]]==](/x)')).toBe('<p><a href="/x">a <mark>[[dorm]]</mark></a></p>');
+  });
+
+  test.each([
+    ['a mark at the start of the text', '==[[dorm]]==', '<p><mark><a href="/article/dorm/">dorm</a></mark></p>'],
+    ['a wikilink label', '[[dorm|==宿舍==]]', '<p><a href="/article/dorm/"><mark>宿舍</mark></a></p>'],
+  ])('a wikilink and a mark nest in %s', async (_, md, html) => {
+    expect(await render(md)).toBe(html);
+  });
+
+  test('a wikilink inside a leading mark is still checked', async () => {
+    await expect(render('==[[no-such-article]]==')).rejects.toThrow('[wikilink] 找不到文章 "no-such-article"');
   });
 
   test('marks allow a single equals sign and do not run across each other', async () => {
