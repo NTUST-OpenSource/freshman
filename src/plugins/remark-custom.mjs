@@ -137,7 +137,7 @@ export function remarkCustom() {
           external = true;
         } catch {
           // a site path must stay on this site after the browser drops tabs and newlines and reads //host or /\host
-          if (!href.startsWith('/') || new URL(href, 'https://site.invalid').host !== 'site.invalid') return unknown(node);
+          if (!href.startsWith('/') || URL.parse(href, 'https://site.invalid')?.host !== 'site.invalid') return unknown(node);
         }
         const title = node.children.length ? [...node.children] : [text(domain || href)];
         const img = (attrs.img ?? '').trim();

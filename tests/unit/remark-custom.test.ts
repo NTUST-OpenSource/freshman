@@ -150,7 +150,7 @@ describe('card', () => {
     );
   });
 
-  test.each(['//evil.example/x', '/\\evil.example/x', '/&#9;/evil.example/x', '/&#10;/evil.example/x'])(
+  test.each(['//evil.example/x', '/\\evil.example/x', '/&#9;/evil.example/x', '/&#10;/evil.example/x', '//', '///'])(
     'an href %s that a browser sends to another host is rejected',
     async (href) => {
       await expect(renderInProduction(`::card{href="${href}"}`)).rejects.toThrow('未定義語法 ::card');

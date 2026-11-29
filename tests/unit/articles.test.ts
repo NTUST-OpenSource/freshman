@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, test } from 'vitest';
+import { pathToFileURL } from 'node:url';
+import { afterAll, describe, expect, test } from 'vitest';
 import { readArticleMeta } from '../../src/lib/articles.mjs';
 
 describe('readArticleMeta', () => {
@@ -21,10 +22,14 @@ describe('readArticleMeta', () => {
 });
 
 describe('readArticleMeta on its own files', () => {
+  const dirs: string[] = [];
+  afterAll(() => dirs.forEach((dir) => fs.rmSync(dir, { recursive: true, force: true })));
+
   function dirWith(files: Record<string, string>): URL {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'articles-'));
+    dirs.push(dir);
     for (const [name, body] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), body);
-    return new URL(`file://${dir}/`);
+    return pathToFileURL(dir + path.sep);
   }
 
   test('reads YAML the way the content collection does', () => {
