@@ -1,4 +1,3 @@
-/* 全站骨架：reset、頁首頁尾、首頁、文章版型、目錄 */
 *,
 *::before,
 *::after {
@@ -11,7 +10,7 @@
 
 html {
   -webkit-text-size-adjust: 100%;
-  overflow-x: clip; /* 進場動畫（行事曆右滑入）不得產生橫向捲動 */
+  overflow-x: clip;
 }
 
 /* opt-in per click: the router restores a history offset with a plain scrollTo(),
@@ -78,13 +77,11 @@ a {
     animation-duration: 0.01ms !important;
     /* with any non-zero value every property transitions, and mermaid measures its labels mid-transition */
     transition-duration: 0s !important;
-    animation-delay: 0s !important; /* 只歸零 duration 的話，內容仍會依 delay 逐個彈出 */
+    animation-delay: 0s !important;
     transition-delay: 0s !important;
   }
 }
 
-/* ---- View Transitions：內容縱向滑動，非單純淡入淡出 ---- */
-/* 疊加層不攔截指標事件，讓事件落到已 swap 的即時 DOM */
 ::view-transition {
   pointer-events: none;
 }
@@ -94,13 +91,11 @@ a {
   animation-timing-function: var(--ease);
 }
 
-/* 退場在點擊當下就於真實 DOM 播放（script 掛 .is-leaving），與 fetch 並行 */
 html.is-leaving main,
 html.is-leaving .site-footer {
   animation: vt-out 0.2s var(--ease) both;
 }
 
-/* 舊內容於退場階段已清空，快照毋須再動畫 */
 ::view-transition-old(root) {
   animation: none;
 }
@@ -123,7 +118,6 @@ html.is-leaving .site-footer {
   }
 }
 
-/* header 獨立 group：兩頁皆有時靜止，進出首頁（快照單邊）才上下滑 */
 ::view-transition-old(site-header):not(:only-child),
 ::view-transition-new(site-header):not(:only-child) {
   animation: none !important;
@@ -164,23 +158,22 @@ html.is-leaving .site-footer {
   ::view-transition-new(root),
   ::view-transition-old(site-header),
   ::view-transition-new(site-header) {
-    animation: none !important; /* VT 偽元素不吃 * 選擇器，header 滑動需獨立停用 */
+    animation: none !important; /* view-transition pseudo-elements do not match *, so the header slide is stopped here */
   }
 }
 
-/* ---- 頁首（凍結於畫面頂端） ---- */
 .site-header {
   /* not transition:name — its generated scope index counts the page's other
      transition elements, and swap keeps the persisted node's stale attribute */
   view-transition-name: site-header;
   position: sticky;
   top: 0;
-  z-index: 40;
+  z-index: var(--z-header);
   border-bottom: 1px solid var(--line);
   background: color-mix(in oklab, var(--paper) 82%, transparent);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  user-select: none; /* 連點按鈕不反白選字 */
+  user-select: none;
   -webkit-user-select: none;
 }
 
@@ -194,13 +187,11 @@ html.is-leaving .site-footer {
   gap: 1rem;
 }
 
-/* ---- 圓形圖示鍵（漢堡、GitHub） ---- */
 .icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  /* 2.384rem is the pill height: 0.875rem text at line-height 1.85, plus padding and border */
   width: 2.4rem;
   height: 2.4rem;
   padding: 0;
@@ -217,7 +208,6 @@ html.is-leaving .site-footer {
     scale var(--dur) var(--ease);
 }
 
-/* :hover stops resolving mid view transition; the script mirrors it as .vt-hover */
 .icon-btn:hover,
 .icon-btn.vt-hover {
   border-color: var(--line);
@@ -235,7 +225,6 @@ html.is-leaving .site-footer {
   background: currentColor;
 }
 
-/* the mark is a solid glyph, so it reads heavier than the stroke icons at the same size */
 .icon-btn__icon--github {
   width: 1.2rem;
   height: 1.2rem;
@@ -244,7 +233,7 @@ html.is-leaving .site-footer {
 }
 
 .navdrawer__btn {
-  margin-right: -0.35rem; /* 視覺上貼齊 logo，點擊區維持 44px 目標 */
+  margin-right: -0.35rem;
 }
 
 .navdrawer__btn-icon {
@@ -276,13 +265,13 @@ html.is-leaving .site-footer {
   align-items: center;
   gap: 1.1rem;
   font-size: var(--text-small);
-  margin-left: auto; /* 吸收剩餘空間：漢堡與 logo 靠左成組，其餘靠右 */
+  margin-left: auto;
 }
 
 .nav-pill {
   display: inline-flex;
   align-items: center;
-  white-space: nowrap; /* CJK inside a pill must not wrap */
+  white-space: nowrap;
   color: var(--ink);
   text-decoration: none;
   font-weight: 650;
@@ -296,7 +285,6 @@ html.is-leaving .site-footer {
     scale var(--dur) var(--ease);
 }
 
-/* :hover stops resolving mid view transition; the script mirrors it as .vt-hover */
 .nav-pill:hover,
 .nav-pill.vt-hover {
   border-color: var(--brand);
@@ -317,13 +305,13 @@ html.is-leaving .site-footer {
   display: flex;
   align-items: center;
   gap: 0.45em;
-  white-space: nowrap; /* CJK inside a pill must not wrap */
+  white-space: nowrap;
   font: inherit;
   font-size: var(--text-small);
   font-weight: 650;
   color: var(--ink);
   background: var(--surface);
-  border: 1px solid var(--line-strong); /* 表單型控制項外框需 >= 3:1 */
+  border: 1px solid var(--line-strong);
   border-radius: 99px;
   padding: 0.32rem 0.9rem;
   cursor: pointer;
@@ -352,7 +340,6 @@ html.is-leaving .site-footer {
   rotate: -90deg;
 }
 
-/* ---- 系別提示：沒選過系時的一次性提醒 ---- */
 .dept-hint {
   position: absolute;
   top: calc(100% + 0.6rem);
@@ -495,7 +482,6 @@ html.is-leaving .site-footer {
   background: var(--brand);
 }
 
-/* ---- 全站目錄抽屜（原生 popover，top-layer） ---- */
 .navdrawer {
   position: fixed;
   inset: 0 auto 0 0;
@@ -513,7 +499,7 @@ html.is-leaving .site-footer {
   box-shadow: 0 18px 60px rgb(20 18 24 / 0.18);
   translate: -100% 0;
   opacity: 0;
-  /* allow-discrete：display/overlay 為離散屬性，不宣告就沒有關閉動畫 */
+  /* display and overlay are discrete, so without allow-discrete the close has no transition */
   transition:
     translate var(--dur) var(--ease),
     opacity var(--dur) var(--ease),
@@ -662,7 +648,6 @@ html.is-leaving .site-footer {
   }
 }
 
-/* 未壓縮的頁首需要約 560px；斷點留在 640px 才有餘裕 */
 @media (width <= 640px) {
   .site-header__inner {
     gap: 0.6rem;
@@ -678,7 +663,6 @@ html.is-leaving .site-footer {
   }
 }
 
-/* 窄螢幕：只留 logo 與導覽控制 */
 @media (width <= 520px) {
   .brand__text {
     position: absolute;
@@ -692,11 +676,10 @@ html.is-leaving .site-footer {
 
 @media (width <= 360px) {
   .icon-btn--github {
-    display: none; /* 320px 只放得下漢堡、logo 與三個導覽控制 */
+    display: none;
   }
 }
 
-/* ---- 頁尾 ---- */
 main {
   flex: 1;
 }
@@ -714,7 +697,6 @@ main {
   margin-top: 1.1rem;
 }
 
-/* ---- 首頁 landing（無頁首頁尾：左入口、右行事曆） ---- */
 .landing {
   min-height: 100dvh;
   max-width: 96rem;
@@ -804,7 +786,6 @@ main {
   box-shadow: 0 10px 26px color-mix(in oklab, var(--brand) 35%, transparent);
 }
 
-/* border eats into the padding so both pills keep the same height */
 .landing__cta--ghost {
   padding: calc(0.85em - 1px) calc(1.7em - 1px);
   color: var(--ink);
@@ -832,7 +813,6 @@ main {
   translate: 4px 0;
 }
 
-/* 進場動畫：逐項上浮 */
 .landing-rise {
   opacity: 0;
   translate: 0 16px;
@@ -847,7 +827,6 @@ main {
   }
 }
 
-/* 招牌元素：捷運松山新店線 中正紀念堂—古亭—台電大樓—公館（臺科） */
 .landing__route {
   position: absolute;
   --route-shift: clamp(1rem, 3vw, 2.5rem);
@@ -858,14 +837,13 @@ main {
   height: 120px;
 }
 
-/* 行事曆被擠壓換行（單欄）時隱藏路線；與上方 .landing 雙欄斷點精確互補 */
 @media (width < 1100px) {
   .landing__route {
     display: none;
   }
 
   .landing__stage {
-    padding-block: 1rem 0; /* 路線動畫隱藏後不留其保留空間 */
+    padding-block: 1rem 0;
   }
 }
 
@@ -888,7 +866,6 @@ main {
   }
 }
 
-/* 站點與列車都錨定在同一條 offset-path 上，必然置中於線 */
 .landing__station,
 .landing__train {
   position: absolute;
@@ -931,7 +908,6 @@ main {
   font-weight: 750;
 }
 
-/* 站點原地淡入，不做任何位移 */
 @keyframes landing-appear {
   to {
     opacity: 1;
@@ -986,7 +962,6 @@ main {
   scale: 1;
 }
 
-/* ---- chip ---- */
 .chip {
   display: inline-block;
   font-size: var(--text-tiny);
@@ -1006,13 +981,10 @@ main {
 
 .chip--draft {
   border-style: dashed;
-  /* 比 --clr-warning 深一階：0.78rem 小字需 4.5:1（warning 原色僅 3.49） */
-  color: oklch(55% 0.125 80);
-  border-color: oklch(55% 0.125 80);
+  color: var(--clr-warning-ink);
+  border-color: var(--clr-warning-ink);
 }
 
-/* ---- 文章版型 ---- */
-/* 分類色掛載：cat-* class（文章頁容器）→ --cat 供 chip、標題色條、目錄、steps、tabs 取用 */
 .cat-course {
   --cat: var(--c-course);
 }
@@ -1048,7 +1020,7 @@ main {
 
 .article__eyebrow {
   display: flex;
-  flex-wrap: wrap; /* 窄螢幕時 meta 換行靠右，不撐破版面 */
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.45rem;
   margin-bottom: 0.9rem;
@@ -1076,7 +1048,6 @@ main {
   margin-bottom: 2rem;
 }
 
-/* ---- 目錄（捷運路線圖母題） ---- */
 .toc {
   display: none;
 }
@@ -1085,11 +1056,11 @@ main {
   .toc {
     display: block;
     position: sticky;
-    top: 5.5rem; /* sticky header 高約 3.7rem，需留安全間距 */
+    top: 5.5rem;
     align-self: start;
     max-height: calc(100dvh - 7rem);
     overflow-y: auto;
-    padding-left: 0.5rem; /* 站點圓圈凸出路線左側，捲動容器沿 padding box 裁切，需留空間 */
+    padding-left: 0.5rem;
     font-size: var(--text-small);
   }
 }
@@ -1103,10 +1074,12 @@ main {
 }
 
 .toc__line {
+  --toc-line: 2.5px;
+
   list-style: none;
   margin: 0;
   padding: 0;
-  border-left: 2.5px solid color-mix(in oklab, var(--cat, var(--brand)) 45%, var(--line));
+  border-left: var(--toc-line) solid color-mix(in oklab, var(--cat, var(--brand)) 45%, var(--line));
 }
 
 .toc__item a {
@@ -1121,8 +1094,7 @@ main {
 .toc__item--d2 > a::before {
   content: '';
   position: absolute;
-  /* 圓點水平中心對齊路線中心：路線是 ol 的 2.5px 左框，中心距 a 左緣 -1.25px */
-  left: -1.25px;
+  left: calc(var(--toc-line) / -2);
   transform: translateX(-50%);
   top: 0.72em;
   width: 0.62rem;
@@ -1145,7 +1117,6 @@ main {
   border-color: var(--cat, var(--brand));
 }
 
-/* ---- 列印：去背景後白字元件需可讀，導航與浮動控制不進紙本 ---- */
 @media print {
   .site-header,
   .site-footer,
