@@ -40,7 +40,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - if: ${{ !cancelled() }}
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@v10.4.2
       - if: ${{ !cancelled() }}
         run: uv run --locked ruff check . && uv run --locked ruff format --check .
       - if: ${{ !cancelled() }}
@@ -61,7 +61,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: uv run --locked pytest
 
   build:
